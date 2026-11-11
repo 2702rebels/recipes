@@ -1,4 +1,4 @@
-import { BookOpen, Camera, Cog, Gauge, GraduationCap, LocateFixed, Move, ScanSearch } from "lucide-react";
+import { BookOpen, Camera, Cog, Crosshair, Gauge, GraduationCap, LocateFixed, Move, ScanSearch } from "lucide-react";
 import Link from "next/link";
 
 import type { ReactNode } from "react";
@@ -21,6 +21,13 @@ const SECTIONS: { title: string; href: string; description: string; icon: ReactN
     href: "/docs/mechanisms",
     description: "How a robot breaks down into subsystems, the superstructure, and the five mechanism types to tune.",
     icon: <Cog className="size-5" />,
+  },
+  {
+    title: "Homing and Zeroing",
+    href: "/docs/homing",
+    description:
+      "How a robot finds where its mechanisms are at power-up: hard stops, encoders, sensors, and two-encoder turrets.",
+    icon: <Crosshair className="size-5" />,
   },
   {
     title: "Vision",

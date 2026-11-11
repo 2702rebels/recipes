@@ -44,7 +44,7 @@ What to know about pivots:
 - **The gravity load changes with angle.** Gravity pulls hardest on an arm when it is horizontal and not at all when it points straight up or down. The load follows the cosine of the angle from horizontal, which is why arms tune differently from elevators ([Five Mechanisms to Tune](/docs/mechanisms/control-types#61-the-five-types)).
 - **Long arms need a lot of torque.** Holding a load at the end of a long arm takes much more torque than holding it close to the axle. That means a large gear reduction, which makes the arm slower.
 - **Small errors grow at the tip.** A 1° error at the axle moves the tip of a 30 in arm by about half an inch ($30\,\text{in} \times \pi / 180 = 0.52\,\text{in}$). Gear backlash and flex in the arm add to it.
-- **Use an absolute encoder.** The motor's own encoder doesn't know the arm's angle at power-up. An absolute encoder on the axle does. Otherwise, you need to start the robot with the arm in a known position every time.
+- **Use an absolute encoder.** The motor's own encoder doesn't know the arm's angle at power-up. An absolute encoder on the axle does. Otherwise, you need to start the robot with the arm in a known position every time ([Relative and Absolute Encoders](/docs/homing/encoders)).
 - **An arm can swing over the robot.** That lets one arm score on both sides of the robot, which an elevator can't do. In 2023, some robots used this to pick up pieces on one side and score on the other.
 
 ## 4.3 Elevator or arm

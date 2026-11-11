@@ -1,0 +1,80 @@
+---
+title: Why Mechanisms Need a Zero
+description: What a Kraken's encoder knows at power-up, what a wrong zero breaks, the ways to find the zero, when to set it, how it gets lost, and how to know a mechanism is homed.
+---
+
+A position-controlled mechanism needs to know where it is before it can go anywhere. The motor can't tell it. In short:
+
+1. **The motor counts, but doesn't know where it started.** A Kraken's encoder measures how far the mechanism has moved since the motor controller turned on. It doesn't know where the mechanism was at that moment.
+2. **The zero is the reference.** Setpoints, soft limits, gravity feedforward, and superstructure interlocks are all measured from it. If the zero is off, all of them are off by the same amount.
+3. **There are three ways to find it.** Put the mechanism somewhere known (a hard stop), detect a known position with a sensor, or measure the position directly with an absolute encoder.
+4. **Know whether you're homed.** Keep a flag for each mechanism. Show it to the drive team, and don't let the mechanism move on its own until the flag is set.
+
+## 1.1 Words used in this section
+
+| Term | Meaning |
+|:---|:---|
+| **Zero** | The known position that the code measures every other position from. It doesn't have to read 0, or be at the end of travel. A stop at 90° can be the "zero" if the code sets the position to 90° there. |
+| **Zeroing** | Setting the position reading to a known value, for example with `setPosition()` in Phoenix 6. |
+| **Homing** | Moving a mechanism until it finds its reference (a hard stop or a sensor), and then zeroing it. Many teams use "homing" and "zeroing" for the same thing. |
+| **Offset** | The amount added to a sensor's raw reading so it reads the mechanism's true position. An absolute encoder's offset is measured once and stored. |
+| **Seeding** | Setting the motor's position from another sensor, such as an absolute encoder, so the motor's fast encoder starts from the right value. |
+| **Relative encoder** | An encoder that counts motion from wherever it started. |
+| **Absolute encoder** | An encoder that reports its angle within one turn, right from power-up. |
+
+## 1.2 What a wrong zero breaks
+
+A Kraken's built-in encoder reads the rotor's angle within one rotor turn, and Phoenix 6 starts the motor's position from that angle when the motor controller boots. A gearbox sits between the rotor and the mechanism, though. On a 50:1 turret, one rotor turn moves the turret only 7.2°. The motor knows where the rotor is within its turn, but not which of the 50 turns per turret rotation it is on. So for the mechanism, the motor's position only counts motion since power-up ([Relative Encoders](/docs/homing/encoders#31-relative-encoders)). [§4.4](/docs/homing/sensors#44-sensor-plus-rotor-angle) shows a way to use that one-turn angle anyway.
+
+Suppose the robot powers up with an arm at 30° above level, and the code assumes it is level. Every position the code sees is now 30° off:
+
+| What uses the zero | What goes wrong |
+|:---|:---|
+| **Setpoints** | The arm goes 30° away from where it was asked. Every scoring position misses. |
+| **Soft limits** | The limits sit 30° from where they belong. On one side they stop the arm early. On the other, they let it drive into the hard stop. |
+| **Gravity feedforward** | Phoenix 6 computes $k_G \cos\theta$ from the measured angle ([Arm control output](/docs/guides/ctre/voltage#231-control-output-equation)). With a wrong zero, the holding voltage is wrong at every angle, and the arm sags or lifts. |
+| **Interlocks** | The [superstructure](/docs/mechanisms/superstructure#55-superstructure-in-code) decides what is safe from measured positions. A wrong zero can make it think the arm is clear of the intake when it isn't. |
+| **Aiming** | A turret that is 2° off misses by about 17 cm at 5 m. |
+
+## 1.3 Ways to find the zero
+
+<HomingStrategies />
+
+The strategies fall into three families:
+
+| Family | Strategy | How it works | Page |
+|:---|:---|:---|:---|
+| **Put it somewhere known** | Known starting position | The mechanism rests on a hard stop when the match starts. The code sets the position to that value. | [Hard Stops](/docs/homing/hard-stops#24-zero-at-a-known-starting-position) |
+| | Home against a hard stop | Drive slowly into a hard stop. When the mechanism stalls, set the position. | [Hard Stops](/docs/homing/hard-stops#25-home-against-a-hard-stop) |
+| **Detect a known position** | Index sensor | A limit switch or a hall effect sensor triggers at one position. Set the position when it does. | [Limit Switches and Hall Effect Sensors](/docs/homing/sensors) |
+| **Measure the position** | Absolute encoder | Read the angle directly at power-up. The travel has to fit in one turn of the encoder. | [Relative and Absolute Encoders](/docs/homing/encoders) |
+| | Two absolute encoders | Two encoders geared differently read an angle over more than one turn. | [Two Encoders and the CRT](/docs/homing/crt) |
+
+Strategies combine. A turret can use a hall effect sensor to find a window and the motor's rotor angle to find the exact angle in it. An elevator can start on its hard stop and re-zero against it every time it comes down.
+
+## 1.4 When to zero
+
+| When | Good for | Watch out for |
+|:---|:---|:---|
+| **At boot**, in the subsystem's constructor | Reading an absolute encoder. Setting a known starting position. | A mechanism that was off its stop when the robot turned on. |
+| **While disabled**, every loop | Watching an index sensor, so a mechanism moved onto it by hand is homed before the match. | Mechanisms don't move by themselves while disabled. Someone has to move it, or it has to already be there. |
+| **At the start of autonomous** | Setting a known starting position. In a match, the robot is in its starting configuration, so each mechanism is on its stop. | Practice without autonomous, and running autonomous again with mechanisms off their stops. |
+| **At the first enable** | Running a homing routine against a hard stop. | The mechanism moves as soon as the robot is enabled, and homing takes time. |
+| **During the match** | Re-zeroing whenever an elevator rests on its bottom stop, or a sensor triggers. It removes slow drift and catches a skipped belt tooth. | Only re-zero when the mechanism is really at the reference: stopped, and on the stop or the sensor. |
+
+The motor keeps counting while the robot is disabled, as long as it has power. A mechanism pushed by hand after the zero is set still reads correctly. What can't be fixed later is a zero set while the mechanism was somewhere else.
+
+## 1.5 How a zero gets lost
+
+1. **The mechanism wasn't where the code assumed.** The robot was turned on with the arm resting off its stop, or the stop itself was bent.
+2. **A motor controller reboots during a match.** A brownout or a loose power or CAN wire can restart one motor controller. Its position starts over from the rotor's angle, so a mechanism that relied on the motor's encoder has lost its zero. Phoenix 6 reports a reboot through `hasResetOccurred()`, which returns true once after the device restarts, whether the robot was enabled or not. Call it every loop, and once in the constructor before the zero is set, so only later reboots count. The `BootDuringEnable` fault covers less: it is set only when the device booted while the robot was enabled. Its sticky version (`getStickyFault_BootDuringEnable()`) stays set until `clearStickyFault_BootDuringEnable()` clears it, which makes it useful in logs after a match. A mechanism that uses an absolute encoder as its feedback sensor recovers on its own ([§3.5](/docs/homing/encoders#35-using-an-absolute-encoder-with-the-motor)).
+3. **Something slips between the motor and the mechanism.** A belt skips a tooth, a chain jumps a sprocket, a hub slips on a shaft. The motor keeps counting, but the mechanism is no longer where the count says. Only a sensor on the mechanism's side of the slip can catch this.
+4. **An absolute encoder's offset goes stale.** The encoder or its magnet was moved during a repair. Redo the offset, as with a [swerve module's encoder](/docs/swerve-drive/anatomy#23-the-absolute-encoder).
+
+## 1.6 Know whether you're homed
+
+1. **Keep a flag.** Each mechanism that can lose its zero has an `isHomed()` flag. Set it when the zero is set. Clear it when its motor controller reports a reboot.
+2. **Show it.** Put the flag on the dashboard and in the logs. Flash the robot's LEDs while a mechanism isn't homed, so the drive team sees it before the match starts.
+3. **Don't move on your own until homed.** Until the flag is set, run only the homing routine, or nothing. A turret, for example, shouldn't aim at the target until it is homed.
+4. **Give the drive team a manual re-zero.** A button that runs the homing routine again, or sets the zero with the mechanism at a known position. Put it behind a two-button combination so it can't be pressed by accident.
+5. **Check the zero against something else.** Compare an absolute encoder with the motor's position, or check that an elevator reads close to zero whenever its bottom sensor is pressed. Log any disagreement.

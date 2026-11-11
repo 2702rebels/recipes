@@ -40,6 +40,7 @@ lib/object-detection.ts  Ray-traced field scene, HSV color pipeline, simulated n
 lib/localization-sim.ts  Odometry integration, 1-D Kalman filter, WPILib estimator, and factor-graph smoother for the Localization pages.
 lib/superstructure.ts    Side-view elevator-and-arm model and move sequencing for the Superstructure page.
 lib/swerve.ts            Swerve kinematics, desaturation, and the drive gearing and traction model for the Swerve Drive pages.
+lib/homing.ts            Two-encoder turret solve (Chinese Remainder Theorem) and hall effect plus rotor angle homing for the Homing and Zeroing pages.
 app/                     Next.js routes: landing page, docs layout, search index.
 source.config.ts         Global MDX plugins (remark-math, rehype-katex).
 .github/workflows/       deploy.yml builds and publishes to GitHub Pages on push to main.

@@ -1,0 +1,66 @@
+---
+title: Homing and Zeroing
+description: How a robot finds where its mechanisms are when it turns on. Hard stops, relative and absolute encoders, limit switches and hall effect sensors, and two-encoder turrets solved with the Chinese Remainder Theorem.
+---
+
+A motor's encoder tells the robot how far a mechanism has moved, but not where it started. Before an arm, an elevator, or a turret can go to a position, the robot needs a **zero**: a known position that every other position is measured from. Finding it is called **homing** or **zeroing**. If the zero is wrong, every setpoint, soft limit, and gravity feedforward is wrong with it.
+
+This section covers the ways to find the zero. It starts with the simplest, starting the robot with each mechanism against a hard stop, and ends with solving a turret's angle from two geared encoders. The last page picks a strategy for each kind of mechanism.
+
+<Callout title="What you need">
+  Algebra. The page on two encoders uses remainders (clock arithmetic) and explains them first. Two pages have
+  interactive widgets. It helps to know the mechanism types from [Robot Mechanisms](/docs/mechanisms).
+</Callout>
+
+## Where to start
+
+Read the pages in order. Each one builds on the one before.
+
+<Cards>
+  <Card
+    title="1. Why Mechanisms Need a Zero"
+    href="/docs/homing/basics"
+    description="What the motor knows at power-up, what a wrong zero breaks, when to zero, and how to know you're homed."
+  />
+  <Card
+    title="2. Hard Stops"
+    href="/docs/homing/hard-stops"
+    description="Why every limited mechanism needs them, soft limits, zeroing at a known start, and homing against a stop."
+  />
+  <Card
+    title="3. Relative and Absolute Encoders"
+    href="/docs/homing/encoders"
+    description="The motor's encoder, absolute encoders, the one-turn limit and the wrap point, offsets, and fused sensors."
+  />
+  <Card
+    title="4. Limit Switches and Hall Effect Sensors"
+    href="/docs/homing/sensors"
+    description="Sensors that mark one position, zeroing on the fly, and homing a turret with a hall effect sensor and the rotor angle."
+  />
+  <Card
+    title="5. Two Encoders and the Chinese Remainder Theorem"
+    href="/docs/homing/crt"
+    description="Reading a turret over more than one turn with two encoders on pinions with different tooth counts."
+  />
+  <Card
+    title="6. Choosing a Strategy"
+    href="/docs/homing/choosing"
+    description="Which strategy fits each mechanism, a checklist for a reliable zero, and how to test it."
+  />
+</Cards>
+
+## Key ideas at a glance
+
+| Idea | One-line summary | Page |
+|:---|:---|:---|
+| The zero | The known position every other position is measured from. Setpoints, soft limits, and gravity feedforward all depend on it. | [Why Mechanisms Need a Zero](/docs/homing/basics#12-what-a-wrong-zero-breaks) |
+| Know you're homed | Track whether each mechanism has its zero. Show it, and don't let the mechanism move on its own until it does. | [Why Mechanisms Need a Zero](/docs/homing/basics#16-know-whether-youre-homed) |
+| Hard stops | Solid stops at the ends of travel protect the mechanism when the code is wrong, and give a free zero. | [Hard Stops](/docs/homing/hard-stops#21-why-hard-stops-matter) |
+| Known start | A mechanism that starts every match resting on its hard stop needs no sensor. Set its position at the start. | [Hard Stops](/docs/homing/hard-stops#24-zero-at-a-known-starting-position) |
+| Stall homing | Drive slowly into the stop with a low stator current limit. Zero when the speed stays near zero while the stator current is high. | [Hard Stops](/docs/homing/hard-stops#25-home-against-a-hard-stop) |
+| Relative vs. absolute | The motor's encoder counts from wherever it powered up. An absolute encoder on the mechanism knows the angle right away. | [Relative and Absolute Encoders](/docs/homing/encoders#32-absolute-encoders) |
+| The wrap point | An absolute encoder's reading jumps by a full turn at one point. Keep the travel inside one turn, and the jump outside the travel. | [Relative and Absolute Encoders](/docs/homing/encoders#34-the-offset-and-the-wrap-point) |
+| Index sensors | A limit switch or hall effect sensor marks one position. Zero when it triggers, slowly and from the same side. | [Limit Switches and Hall Effect Sensors](/docs/homing/sensors#43-zeroing-on-the-fly) |
+| Sensor plus rotor angle | A hall effect sensor finds the turret to within a few degrees, and the motor's rotor angle finds the exact angle inside that window. | [Limit Switches and Hall Effect Sensors](/docs/homing/sensors#44-sensor-plus-rotor-angle) |
+| Two encoders (CRT) | Encoders on 19- and 21-tooth pinions repeat at different places, so together they read a turret over almost two turns. | [Two Encoders and the CRT](/docs/homing/crt#52-counting-in-teeth) |
+| A quarter tooth | Accept a solve only when the two encoders agree within a quarter tooth of the turret gear. A wrong answer is off by about a full turn. | [Two Encoders and the CRT](/docs/homing/crt#55-the-error-budget) |

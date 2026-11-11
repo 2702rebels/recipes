@@ -3,6 +3,7 @@ import type { MDXComponents } from "mdx/types";
 import type { ComponentType } from "react";
 
 import { Callout } from "@/components/callout";
+import { EncoderWrap, HomingStrategies, LimitMargins } from "@/components/diagrams/homing";
 import { FactorGraphDiagram } from "@/components/diagrams/localization";
 import { DetectionPipelineDiagram, GroundRangeDiagram } from "@/components/diagrams/object-detection";
 import { MechanismTypes } from "@/components/diagrams/mechanisms";
@@ -21,12 +22,14 @@ import { PrintProcedures } from "@/components/procedure-print";
 import { Resettable } from "@/components/interactive/controls";
 import { BracketingSimulator } from "@/components/interactive/bracketing-simulator";
 import { CalibrationError } from "@/components/interactive/calibration-error";
+import { CrtTurret } from "@/components/interactive/crt-turret";
 import { DetectionPlayground } from "@/components/interactive/detection-playground";
 import { DistortionGrid } from "@/components/interactive/distortion-grid";
 import { EstimatorGain } from "@/components/interactive/estimator-gain";
 import { ExpoExplorer } from "@/components/interactive/expo-explorer";
 import { FactorGraphSmoother } from "@/components/interactive/factor-graph-smoother";
 import { GravityCalculator } from "@/components/interactive/gravity-calculator";
+import { HallHoming } from "@/components/interactive/hall-homing";
 import { KalmanFilter1D } from "@/components/interactive/kalman-filter";
 import { MotorCurves } from "@/components/interactive/motor-curves";
 import { OdometryDrift } from "@/components/interactive/odometry-drift";
@@ -56,12 +59,14 @@ const resettable = <P extends object>(Widget: ComponentType<P>) => {
 const widgets = {
   BracketingSimulator: resettable(BracketingSimulator),
   CalibrationError: resettable(CalibrationError),
+  CrtTurret: resettable(CrtTurret),
   DetectionPlayground: resettable(DetectionPlayground),
   DistortionGrid: resettable(DistortionGrid),
   EstimatorGain: resettable(EstimatorGain),
   ExpoExplorer: resettable(ExpoExplorer),
   FactorGraphSmoother: resettable(FactorGraphSmoother),
   GravityCalculator: resettable(GravityCalculator),
+  HallHoming: resettable(HallHoming),
   KalmanFilter1D: resettable(KalmanFilter1D),
   MotorCurves: resettable(MotorCurves),
   OdometryDrift: resettable(OdometryDrift),
@@ -90,9 +95,12 @@ export function getMDXComponents(components?: MDXComponents) {
     DetectionPipelineDiagram,
     DrivetrainComparison,
     DrivetrainLayout,
+    EncoderWrap,
     FactorGraphDiagram,
     FrameChain,
     GroundRangeDiagram,
+    HomingStrategies,
+    LimitMargins,
     MechanismTypes,
     MK3Drawing,
     PinholeDiagram,

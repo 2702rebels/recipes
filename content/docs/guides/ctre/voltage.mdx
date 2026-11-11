@@ -397,10 +397,10 @@ For longer or frequently repeated moves, **Motion Magic Expo Voltage** still win
 
 ### 2.5.4 Homing and Zeroing
 
-The most common failure on a linear deployment is losing its zero. Options:
+The most common failure on a linear deployment is losing its zero. Options (the [Homing and Zeroing](/docs/homing) section covers each in depth):
 
 - **Home against a hard stop.** On enable, drive slowly toward a known hard stop. When stator current rises above a threshold while velocity is near zero (poll `getStatorCurrent()` and `getVelocity()`), call that position zero. Cheap and effective.
-- **Limit switch.** Set the reverse limit in `HardwareLimitSwitchConfigs` (`ReverseLimitSource`, `ReverseLimitType`). Phoenix 6 can zero automatically when it triggers, with `ReverseLimitAutosetPositionEnable` and `ReverseLimitAutosetPositionValue` (and the matching `Forward*` pair).
+- **Limit switch.** Set the reverse limit in `HardwareLimitSwitchConfigs` (`ReverseLimitSource`, `ReverseLimitType`). A Kraken X60's Talon FX doesn't support wired limit switches, so point the source at a remote sensor such as a CANdi ([Wiring a sensor to a Talon FX](/docs/homing/sensors#42-wiring-a-sensor-to-a-talon-fx)). Phoenix 6 can zero automatically when it triggers, with `ReverseLimitAutosetPositionEnable` and `ReverseLimitAutosetPositionValue` (and the matching `Forward*` pair).
 - **Absolute encoder (CANcoder).** The most robust option and removes homing entirely, as long as the whole travel fits within one CANcoder rotation.
 
 ### 2.5.5 Pitfalls
