@@ -38,6 +38,7 @@ import { PinholeExplorer } from "@/components/interactive/pinhole-explorer";
 import { PoseScatter } from "@/components/interactive/pose-scatter";
 import { RelativeVsGlobal } from "@/components/interactive/relative-global";
 import { RollingShutter } from "@/components/interactive/rolling-shutter";
+import { ShooterDesign } from "@/components/interactive/shooter-design";
 import { SuperstructureMoves } from "@/components/interactive/superstructure-moves";
 import { SwerveGearing } from "@/components/interactive/swerve-gearing";
 import { SwerveKinematics } from "@/components/interactive/swerve-kinematics";
@@ -75,6 +76,7 @@ const widgets = {
   PoseScatter: resettable(PoseScatter),
   RelativeVsGlobal: resettable(RelativeVsGlobal),
   RollingShutter: resettable(RollingShutter),
+  ShooterDesign: resettable(ShooterDesign),
   SuperstructureMoves: resettable(SuperstructureMoves),
   SwerveGearing: resettable(SwerveGearing),
   SwerveKinematics: resettable(SwerveKinematics),
