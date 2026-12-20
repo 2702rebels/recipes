@@ -3,7 +3,7 @@ title: Contributing
 description: How to add a recipe or training page, write math, and build interactive components.
 ---
 
-The site is built with [Fumadocs](https://fumadocs.dev) on Next.js and published to GitHub Pages on every push to `main`. Pages are MDX: Markdown that can also contain React components.
+The site is built with [Fumadocs](https://fumadocs.dev) on Next.js and published to GitHub Pages on every push to `main`. We write pages in MDX, which lets us use React components inside Markdown.
 
 ## Run it locally
 
@@ -12,43 +12,51 @@ You need Node 24 or newer and [pnpm](https://pnpm.io).
 ```bash
 pnpm install
 pnpm dev        # http://localhost:3000, reloads as you edit
-pnpm lint       # eslint + type-check
+```
+
+Before submitting, check both the code and the static export.
+
+```bash
+pnpm lint       # ESLint, route types, and TypeScript
 pnpm build      # static site in out/
 ```
 
+Format code with `pnpm format`. Edit MDX by hand so tables and equations stay intact.
+
 ## Add a page
 
-1. Create an `.mdx` file under `content/docs/`. Folders become sidebar groups, and the file path becomes the URL: `content/docs/training/hunt-woozle.mdx` is served at `/docs/training/hunt-woozle`.
-2. Start it with frontmatter:
+1. **Choose the URL.** Create an `.mdx` file under `content/docs/`. For example, `content/docs/training/reading-logs.mdx` becomes `/docs/training/reading-logs`. Use `index.mdx` for a folder's landing page.
+2. **Add frontmatter.** Give the page a title and a one-sentence description.
 
    ```mdx
    ---
-   title: How to hunt a Woozle
-   description: A practical guide on hunting and nearly catching a Woozle or... two.
+   title: Reading a drive log
+   description: Compare commanded and measured wheel speeds to spot a slipping wheel.
    ---
    ```
 
-3. Add the page to the folder's `meta.json` so it appears where you want it in the sidebar. Pages not listed there are appended at the end.
+3. **Set the sidebar order.** Add the page name without `.mdx` to `pages` in the folder's `meta.json`. Omit the folder's own `index.mdx`.
+4. **Check the rendered page.** Follow links from the sidebar and the article. Check tables and equations at a narrow width.
 
 Use `##` for top-level sections. The page title is already the `#` heading. Link to other pages with absolute paths such as `/docs/guides/ctre/voltage#23-arm-position`.
 
-## Callouts, cards, and tabs
+## Callouts and cards
 
-Fumadocs components are available in every page without an import:
+Use the shared components directly in MDX. For example, pair a warning with a link to the full guide.
 
 ```mdx
 <Callout type="warn" title="Check the zero first">
-  A wrong encoder zero skews kG in either direction.
+  Check that the arm reads zero when horizontal before tuning gravity compensation.
 </Callout>
 
 <Cards>
-  <Card title="Voltage Control" href="/docs/guides/ctre/voltage" description="Tuning in Volts." />
+  <Card title="Voltage Control" href="/docs/guides/ctre/voltage" description="Tune a mechanism in volts." />
 </Cards>
 ```
 
 ## Tuning procedures
 
-Wrap the body of every tuning procedure in `<Procedure>`, and keep its heading outside so links to it keep working:
+Wrap each tuning procedure in `<Procedure>`. Keep its heading outside the panel so readers can link to it.
 
 ```mdx
 ### 2.3.5 Tuning Procedure
@@ -61,23 +69,23 @@ Wrap the body of every tuning procedure in `<Procedure>`, and keep its heading o
 </Procedure>
 ```
 
-`mode` is `voltage` (teal panel) or `torque` (violet panel). Leave it out for procedures that apply to both. Leave a blank line after the opening tag and before the closing one, or the Markdown inside won't render. Steps keep counting across a display equation, so a list interrupted by `$$...$$` doesn't restart at 1. Keep interactive widgets outside the panel.
+`mode` is `voltage` (teal panel) or `torque` (violet panel). Leave it out for procedures that apply to both. Leave a blank line after the opening tag and before the closing one, or the Markdown inside won't render. Step numbers continue across display equations. Keep interactive widgets outside the panel.
 
-Mechanism procedures are also listed in `lib/procedures.ts`, which builds the [Tuning Procedures](/docs/guides/ctre/procedures) index and the jump links under each mechanism heading (`<ProcedureLinks mechanism="Arm" mode="voltage" />`). Update it when you add or rename a procedure heading. Every panel gets a **Print** button automatically, and `<PrintProcedures />` adds a button that prints every procedure on the page.
+Mechanism procedures are also listed in `lib/procedures.ts`, which builds the [Tuning Procedures](/docs/guides/ctre/procedures) index and the jump links under each mechanism heading (`<ProcedureLinks mechanism="Arm" mode="voltage" />`). Update the index when you add, rename, or renumber a procedure heading. Put `<ProcedureLinks>` under each new mechanism heading. Every panel gets a **Print** button automatically, and `<PrintProcedures />` adds a button that prints every procedure on the page.
 
 ## Math
 
-Write LaTeX between `$...$` for inline math and `$$...$$` on their own lines for display math:
+Use `$...$` for inline LaTeX. For a display equation, put each `$$` delimiter on its own line.
 
 ```mdx
-Torque is $\tau = k_t \cdot I$, so:
+For stator current $I$, torque is $\tau = k_t \cdot I$. Substituting the motor model gives
 
 $$
 \tau = \frac{k_t}{R}\,(V - k_e \cdot \omega)
 $$
 ```
 
-Use plain LaTeX (`\,`, `\_`). The doubled backslashes needed for GitHub's Markdown renderer are not needed here.
+Use plain LaTeX (`\,`, `\_`). Enter each backslash once.
 
 <Callout type="warn" title="MDX gotchas">
   Outside code and math, `<` starts a component and `{` starts a JavaScript expression. Write "less than" or use
@@ -86,43 +94,41 @@ Use plain LaTeX (`\,`, `\_`). The doubled backslashes needed for GitHub's Markdo
 
 ## Interactive components
 
-Interactive widgets live in `components/interactive/`. The current set:
+1. **Create the widget.** Start `components/interactive/my-widget.tsx` with `"use client"`. Build it from `Widget`, `Slider`, `Segmented`, and `Readout` in `controls.tsx`. Use `LinePlot` from `plot.tsx` for charts.
+2. **Separate the model.** Put calculations in pure functions under `lib/`. Use `lib/motors.ts` for Kraken constants and `lib/vision.ts` for camera geometry. Run the model and check its defaults against the worked example on the page. State what the model leaves out.
+3. **Use theme colors.** Use `fd-*` Tailwind tokens for the interface and `var(--color-plot-*)` from `app/global.css` for plots. Check light mode, dark mode, and print.
+4. **Register the component.** Add it to `widgets` in `components/mdx.tsx`. Use `<MyWidget />` in the page and list it below. **Reset** remounts the component, so keep all mutable state inside it.
+
+### Widget directory
 
 | Component | Used on | What it teaches |
 |:---|:---|:---|
-| `ExpoExplorer` | [Motion Magic Expo](/docs/guides/ctre/motion-magic-expo) | How Expo_kV and Expo_kA shape the profile, and where a trapezoid outruns the motor |
-| `MotorCurves` | [Motor Constants](/docs/guides/ctre/motor-constants), [Torque-Current Control](/docs/guides/ctre/torque-current#314-torque-vs-voltage-for-flywheels) | How back-EMF and the stator current limit set the available current at each speed, and the supply current it draws |
-| `GravityCalculator` | [Voltage Control](/docs/guides/ctre/voltage#233-calculating-kg-from-first-principles), [Torque-Current Control](/docs/guides/ctre/torque-current#342-first-principles-gains) | kG and kA from arm or elevator geometry, in Volts and Amps |
+| `ExpoExplorer` | [Motion Magic Expo](/docs/guides/ctre/motion-magic-expo) | How `MotionMagicExpo_kV` and `MotionMagicExpo_kA` shape the profile |
+| `MotorCurves` | [Motor Constants](/docs/guides/ctre/motor-constants), [Torque-Current Control](/docs/guides/ctre/torque-current#314-torque-vs-voltage-for-flywheels) | How back-EMF and the stator limit affect motor torque and supply current |
+| `GravityCalculator` | [Voltage Control](/docs/guides/ctre/voltage#233-calculating-kg-from-first-principles), [Torque-Current Control](/docs/guides/ctre/torque-current#342-first-principles-gains) | kG and kA from mechanism geometry, in voltage and torque-current modes |
 | `BracketingSimulator` | [Torque-Current Control](/docs/guides/ctre/torque-current#333-tuning-procedure) | Finding kG and kS with the bracketing test |
 | `TuningSandbox` | [Torque-Current Control](/docs/guides/ctre/torque-current#torque-mode-has-no-built-in-damping) | Why torque mode needs kD, and where kD meets the latency limit |
 | `OdometryDrift` | [Why Vision](/docs/vision/localization#15-try-it-one-match-of-driving) | How odometry drifts, and how vision measurements pull a fused estimate back |
-| `RelativeVsGlobal` | [Relative vs. Global Positioning](/docs/vision/positioning#23-field-layout-errors-bias-vs-spread) | Bias and spread of relative and global positioning when a tag is off its layout position, on a top-down scene with a zoomed view of the scoring point |
+| `RelativeVsGlobal` | [Relative vs. Global Positioning](/docs/vision/positioning#23-field-layout-errors-bias-vs-spread) | How tag placement error affects relative and global positioning |
 | `PinholeExplorer` | [Pose Estimation](/docs/vision/pose-estimation#43-how-far-away-is-the-tag) | How a tag projects into the image, and the second solution of a single-tag solve |
-| `PoseScatter` | [Pose Estimation](/docs/vision/pose-estimation#45-many-tags-one-solve) | How corner noise spreads the solved pose, for one or two tags, with and without gyro heading. Top-down scene of the camera and tags, with a zoomed inset |
+| `PoseScatter` | [Pose Estimation](/docs/vision/pose-estimation#45-many-tags-one-solve) | How corner noise, tag count, and gyro heading affect pose estimates |
 | `DistortionGrid` | [Camera Calibration](/docs/vision/calibration#51-what-calibration-measures) | What radial distortion does to straight lines |
-| `CalibrationError` | [Camera Calibration](/docs/vision/calibration#53-how-calibration-errors-become-pose-errors) | Pose error from wrong focal length, principal point, or ignored distortion. Top-down view of the true and estimated robot as it drives toward a tag |
-| `OdometryIntegration` | [Localization Basics](/docs/localization/basics#13-integrating-the-pose-exponential) | Odometry error from integrating with the start heading or the pose exponential, at different update rates. Animated top-down view of the true robot and each estimate, with errors drawn to scale or ×10 |
+| `CalibrationError` | [Camera Calibration](/docs/vision/calibration#53-how-calibration-errors-become-pose-errors) | Pose error from incorrect focal length, principal point, or distortion |
+| `OdometryIntegration` | [Localization Basics](/docs/localization/basics#13-integrating-the-pose-exponential) | How update rate and integration method affect odometry during turns |
 | `KalmanFilter1D` | [Kalman Filters](/docs/localization/kalman-filters#22-try-it-gain-and-uncertainty-over-time) | How a Kalman filter's gain and ±2σ band change with noise, measurement rate, and a gap in tags |
-| `EstimatorGain` | [WPILib Pose Estimators](/docs/localization/wpilib-estimator#322-try-it-gain-rate-and-recovery) | WPILib's fixed gain next to a Kalman filter: noise, measurement rate, and recovery from a shove |
+| `EstimatorGain` | [WPILib Pose Estimators](/docs/localization/wpilib-estimator#322-try-it-gain-rate-and-recovery) | How gain and measurement rate affect recovery from a shove |
 | `FactorGraphSmoother` | [Factor Graphs and GTSAM](/docs/localization/factor-graphs#45-try-it-filter-vs-smoother) | A Kalman filter, a live smoother, and the hindsight trajectory, with robust losses, bad measurements, a gate, and a shove |
 | `SwerveKinematics` | [Swerve Kinematics](/docs/swerve-drive/kinematics#32-one-module) | Module speeds and angles from a chassis velocity, field- or robot-relative, with the center of rotation, desaturation, and the path the robot drives |
 | `SwerveSkew` | [Swerve Kinematics](/docs/swerve-drive/kinematics#37-skew-and-discretization) | How holding a command for a whole loop while spinning drives the robot off course, and how discretization fixes it, with an animated top-down view |
 | `SwerveGearing` | [Speed, Acceleration, and Traction](/docs/swerve-drive/performance#54-choosing-a-gear-ratio) | How drive ratio, wheel size, mass, tread grip, and the stator current limit set top speed, acceleration, and slip current |
-| `SuperstructureMoves` | [The Superstructure](/docs/mechanisms/superstructure#54-try-it-sequencing-a-move) | Why an elevator and an arm must be sequenced: moving both at once, one at a time, or with an interlock, on an animated side view with the 2025 reef heights |
-| `DetectionPlayground` | [Pipeline Playground](/docs/object-detection/playground) | A color pipeline and a simulated neural network detector run on a ray-traced camera image, stage by stage: lighting and exposure, HSV thresholds, morphology, blob filters, model input size, confidence and NMS thresholds, and the angle and distance to the chosen target |
-| `HallHoming` | [Limit Switches and Hall Effect Sensors](/docs/homing/sensors#441-try-it) | How a hall effect sensor's window and the motor's absolute rotor angle together give a turret's exact angle, and why the window must be narrower than one rotor turn of turret travel |
-| `CrtTurret` | [Two Encoders and the CRT](/docs/homing/crt#53-solving-by-search) | Solving a turret's angle from two encoders on pinions with different tooth counts: the candidates from encoder A, how far encoder B misses each, the unique range, and what happens as the encoders disagree |
+| `SuperstructureMoves` | [The Superstructure](/docs/mechanisms/superstructure#54-try-it-sequencing-a-move) | When to delay an arm swing for clearance and how that changes the time to score |
+| `DetectionPlayground` | [Pipeline Playground](/docs/object-detection/playground) | How lighting, thresholds, and model settings affect detection and range estimates |
+| `HallHoming` | [Limit Switches and Hall Effect Sensors](/docs/homing/sensors#441-try-it) | When a Hall sensor window and rotor angle identify a unique turret position |
+| `CrtTurret` | [Two Encoders and the CRT](/docs/homing/crt#53-solving-by-search) | How two geared encoders narrow down possible turret angles and where ambiguity returns |
 | `RollingShutter` | [Camera Calibration](/docs/vision/calibration#56-rolling-vs-global-shutter) | A tag captured by a rolling or global shutter while the robot turns or drives, with the skew, blur, and pose errors that follow |
 
-Static diagrams that are not interactive live in `components/diagrams/` (for example `FrameChain` and `AprilTagAnatomy` on the Vision pages, `FactorGraphDiagram` on the Factor Graphs page, `RobotLayouts` and `MechanismTypes` on the Robot Mechanisms pages, `DetectionPipelineDiagram` and `GroundRangeDiagram` on the Object Detection pages, `HomingStrategies`, `LimitMargins`, and `EncoderWrap` on the Homing and Zeroing pages, and `DrivetrainComparison` and `DrivetrainLayout` on the Swerve Drive pages). They are server components, drawn as inline SVG with the same theme tokens. A diagram can also use an image from `public/images/`, as `MK3Drawing` does with the vendor's layout drawing. Prefix its path with `NEXT_PUBLIC_BASE_PATH`, and give line drawings a transparent background with `dark:invert` so they work in both themes.
+## Static diagrams
 
-To add a new one:
+Put static diagrams in `components/diagrams/` and register them in `components/mdx.tsx`. Draw inline SVG in a server component using the same theme tokens as widgets. See `FrameChain` for a coordinate diagram or `DrivetrainLayout` for a dimensioned drawing.
 
-1. Create `components/interactive/my-widget.tsx`, starting with `"use client"`.
-2. Build it from the shared parts in `controls.tsx` (`Widget`, `Slider`, `Segmented`, `Readout`) and `plot.tsx` (`LinePlot`), so every widget looks the same.
-3. Take motor numbers from `lib/motors.ts` instead of repeating them. It holds the Kraken constants used across the guide.
-4. Put any simulation in a pure function under `lib/` (see `lib/turret-sim.ts` or `lib/vision.ts`), separate from the React code, so it can be checked on its own.
-5. Use theme colors only: `fd-*` Tailwind tokens for UI, and `var(--color-plot-*)` (defined in `app/global.css`) for plot lines, so light and dark mode both work.
-6. Register it in the `widgets` list in `components/mdx.tsx`, then use it in any page as `<MyWidget />`. The list wraps each widget so the **Reset** button in its header restores the defaults. Reset remounts the widget, so keep all its state in `useState` and `useRef` inside the component.
-
-Keep each widget focused on one idea, give it defaults that match an example in the text, and say what the model leaves out (friction, current limits, and so on).
+For images in `public/images/`, prefix the URL with `NEXT_PUBLIC_BASE_PATH` as `MK3Drawing` does. Give black line drawings a transparent background and use `dark:invert` to keep them visible in both themes.

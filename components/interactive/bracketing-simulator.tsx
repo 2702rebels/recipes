@@ -14,11 +14,12 @@ const LENGTH = 0.5;
 const G_ACCEL = 9.81;
 const LIMIT = (80 * Math.PI) / 180;
 const DT = 0.001;
+const STEP_AMPS = 0.25;
 
 type Outcome = "held" | "holds" | "falls" | "rises";
 
 const OUTCOME_TEXT: Record<Outcome, string> = {
-  held: "You are holding the arm at horizontal.",
+  held: "The simulated arm is supported at horizontal.",
   holds: "Released. The arm stays put.",
   falls: "Released. The arm falls.",
   rises: "Released. The arm rises.",
@@ -94,8 +95,8 @@ export const BracketingSimulator = () => {
   };
 
   const newArm = () => {
-    const nextKG = Math.round((8 + Math.random() * 22) * 10) / 10;
-    const nextKS = Math.round((1 + Math.random() * 4) * 10) / 10;
+    const nextKG = Math.round((8 + Math.random() * 22) / STEP_AMPS) * STEP_AMPS;
+    const nextKS = Math.round((1 + Math.random() * 4) / STEP_AMPS) * STEP_AMPS;
     setTruth({ kG: nextKG, kS: nextKS });
     setLow(null);
     setHigh(null);
@@ -164,18 +165,18 @@ export const BracketingSimulator = () => {
               y={ey - 24}
               textAnchor="middle"
               className="fill-fd-muted-foreground text-[11px]">
-              held by hand
+              supported
             </text>
           )}
         </svg>
 
         <div className="flex flex-col gap-4">
           <Slider
-            label="kG (all other gains zero)"
+            label="kG in stator amps (all other gains zero)"
             value={kG}
             min={0}
             max={40}
-            step={0.25}
+            step={STEP_AMPS}
             format={(v) => `${v.toFixed(2)} A`}
             onChange={changeKG}
           />
@@ -183,7 +184,7 @@ export const BracketingSimulator = () => {
             <ActionButton
               primary
               onClick={outcome === "held" ? release : hold}>
-              {outcome === "held" ? "Let go" : "Hold at horizontal again"}
+              {outcome === "held" ? "Release support" : "Reset to horizontal"}
             </ActionButton>
           </div>
           <p className="text-sm font-medium">{OUTCOME_TEXT[outcome]}</p>
@@ -205,23 +206,23 @@ export const BracketingSimulator = () => {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Readout
           label="kG_low (smallest that holds)"
-          value={low === null ? "—" : fmt(low)}
+          value={low === null ? "—" : fmt(low, 4)}
           unit="A"
         />
         <Readout
           label="kG_high (largest that doesn't rise)"
-          value={high === null ? "—" : fmt(high)}
+          value={high === null ? "—" : fmt(high, 4)}
           unit="A"
         />
         <Readout
           label="Your kG = midpoint"
-          value={estimate ? fmt(estimate.kG) : "—"}
+          value={estimate ? fmt(estimate.kG, 5) : "—"}
           unit="A"
           emphasis
         />
         <Readout
           label="Your kS = half the gap"
-          value={estimate ? fmt(estimate.kS) : "—"}
+          value={estimate ? fmt(estimate.kS, 4) : "—"}
           unit="A"
           emphasis
         />
@@ -234,9 +235,9 @@ export const BracketingSimulator = () => {
         <ActionButton onClick={newArm}>New random arm</ActionButton>
         {revealed && (
           <span className="text-sm text-fd-muted-foreground">
-            True kG = <strong className="text-fd-foreground">{fmt(truth.kG)} A</strong>, kS ={" "}
-            <strong className="text-fd-foreground">{fmt(truth.kS)} A</strong>. The bounds are {fmt(truth.kG - truth.kS)}{" "}
-            A and {fmt(truth.kG + truth.kS)} A.
+            True kG = <strong className="text-fd-foreground">{fmt(truth.kG, 4)} A</strong>, kS ={" "}
+            <strong className="text-fd-foreground">{fmt(truth.kS)} A</strong>. The bounds are{" "}
+            {fmt(truth.kG - truth.kS, 4)} A and {fmt(truth.kG + truth.kS, 4)} A.
           </span>
         )}
       </div>

@@ -1,103 +1,104 @@
 ---
 title: Why Vision
-description: Why robots need vision for localization. Odometry drifts, vision measurements don't, and a pose estimator combines the two.
+description: How wheel odometry accumulates errors, how AprilTags correct drift, and what happens when the robot gets pushed.
 ---
 
-**Localization** means knowing the robot's **pose**: where it is on the field and which way it faces. On a flat field, a pose is three numbers: $x$ and $y$ in meters and a heading $\theta$. Almost every advanced feature depends on it:
+**Localization** means estimating the robot's **pose**, its position and heading. On a flat field, use $x$ and $y$ in meters and an angle $\theta$. Different tasks need different parts of that information.
 
-- **Autonomous paths.** A path is a list of field positions. The robot can only follow it if it knows where it is.
+- **Autonomous paths.** To follow a field path, compare the robot's pose with the planned pose.
 - **Auto-aim.** To aim at a goal, the robot needs the distance and direction from itself to the goal.
-- **Auto-align.** Lining up with a scoring location is a small path from where the robot is to where it should be.
-- **Field-relative driving.** "Push the stick forward to drive away from the driver" needs the robot's heading.
+- **Auto-align.** Drive from the current pose to a chosen pose at a scoring location.
+- **Field-relative driving.** Use heading to make the robot drive away from the driver when the stick moves forward.
 
-A robot has two ways to track its pose: by counting how far it has moved (**odometry**), and by looking at landmarks it knows the position of (**vision**). This page explains why you need both.
+Use **odometry** to track movement between camera frames. Use **vision** to correct the drift when you see a known landmark.
 
 ## 1.1 The short version
 
 | | Odometry | Vision |
 |:---|:---|:---|
 | **Measures** | How far the robot moved since the last update | Where the robot is, against fixed landmarks |
-| **Update rate** | Every robot loop (50 Hz or faster) | Every camera frame (tens of Hz), only when tags are in view |
+| **Update rate** | Typically every robot loop (often 50 Hz) | At most once per camera frame, only while tags are in view |
 | **Short-term noise** | Very low. Smooth. | Higher. Grows quickly with distance. |
-| **Long-term error** | Grows without limit | Does not grow |
+| **Long-term error** | Can accumulate without an outside reference | Each frame gives a fresh measurement, which can still have a bias |
 | **Fails when** | Wheels slip, the robot is pushed, it drives over bumps | No tag in view, motion blur, tags too far or at steep angles |
 
-The two fail in opposite ways, so they fix each other. A **pose estimator** blends them into one pose that is both smooth and accurate.
+A **pose estimator** blends the two. Odometry keeps the estimate moving smoothly when the camera loses sight of the tags.
 
 ## 1.2 Odometry: fast, smooth, and drifting
 
-Odometry adds up small movements. Every loop, the robot reads its wheel encoders and gyro, works out how far it moved since the last loop, and adds that to its pose. This is also called **dead reckoning**.
+Each loop, the robot reads the wheel encoders and gyro. It estimates the change in position and heading and adds it to the last pose. This is **dead reckoning**.
 
-Each small step has a small error, and the errors add up. Nothing in odometry ever measures the absolute position, so nothing pulls the estimate back. The error only grows.
+Small errors can cancel or add up. Odometry has no independent check on absolute position, so a large error can persist.
 
 | Error source | What happens | How it grows |
 |:---|:---|:---|
 | **Wheel diameter** | Tread wears down, or the diameter in code is slightly wrong. Every distance is off by the same percentage. | With distance driven |
 | **Wheel slip** | Hard acceleration, carpet seams, or pushing matches. The wheels turn but the robot doesn't move as far, or it moves while the wheels don't. | With every slip. Often in big jumps. |
-| **Gyro drift** | The heading slowly wanders. Every step is then added in a slightly wrong direction. | With distance, and faster over time |
-| **Collisions** | Another robot shoves yours. Odometry doesn't see the movement at all. | One jump per hit |
+| **Gyro drift** | A slowly changing heading error rotates each new step in the wrong direction. | Heading drifts with time. Position error depends on how far and which way you drive. |
+| **Collisions** | A shove can slide the robot farther than the wheels report. | A sudden jump when wheels skid |
 
-In a quiet autonomous period, odometry is usually good enough to follow a path. Contact is what ruins it. In a pushing match the wheels spin while the robot stays put, or the robot is shoved sideways while the wheels barely turn, and every slip adds a jump that is never taken back. After a match with defense, odometry alone can be off by several meters. That is enough to put the robot's estimate outside the field.
+On a clear autonomous path, odometry may be accurate enough for the whole run. In a pushing match, the wheels can spin while the robot stays put or slide sideways without turning. A few such slips can put the estimate meters away, even outside the field.
 
 ## 1.3 Vision: absolute, but noisy
 
-A camera that recognizes a landmark at a known position can work out where the robot is **right now**. It doesn't depend on the robot's history. A vision measurement made after a collision is just as good as one made before it. This is what "absolute" means: the error does not build up.
+A camera can locate the robot **at the time of exposure** using a known landmark. Each image gives a fresh position regardless of earlier wheel slip. This is what "absolute" means here. A bad camera calibration or a misplaced tag can still bias every reading.
 
-FRC fields have **AprilTags** for this: printed square markers at known positions, each with its own ID. The [AprilTags page](/docs/vision/apriltags) explains them.
+On an FRC field, the landmarks are [AprilTags](/docs/vision/apriltags), printed square markers with unique IDs.
 
-Vision has its own problems:
+Watch for four common problems.
 
-- **Noise grows fast with distance.** A tag twice as far away looks half as big, and the position error grows about four times. The [pose estimation page](/docs/vision/pose-estimation#43-how-far-away-is-the-tag) shows why.
+- **Range noise grows with distance.** Double the distance and the tag looks half as wide. The same pixel error then causes about four times the [range error](/docs/vision/pose-estimation#43-how-far-away-is-the-tag).
 - **Tags aren't always in view.** The camera sees only what it points at, and robots and game pieces block the view.
 - **Measurements arrive late.** Capturing and processing an image takes time. A robot moving at 4 m/s travels 20 cm in 50 ms. The measurement describes where the robot *was*.
-- **Some measurements are just wrong.** Motion blur, glare, a tag seen at a steep angle, or the [single-tag ambiguity](/docs/vision/pose-estimation#443-the-planar-ambiguity) can produce a pose that is far off. These have to be caught and thrown out.
+- **Outliers can be far off.** Motion blur, glare, a steep viewing angle, or [single-tag ambiguity](/docs/vision/pose-estimation#443-the-planar-ambiguity) can give a false pose. Reject it before it moves the estimate.
 
 ## 1.4 Fusing odometry and vision
 
-A pose estimator keeps one best guess of the pose and updates it two ways:
+A simple Kalman filter, like the one in the simulator below, updates its pose estimate in two steps.
 
 1. **Predict with odometry.** Every loop, move the estimate by what odometry measured. The estimator's uncertainty grows a little with each step.
 2. **Correct with vision.** When a vision measurement arrives, nudge the estimate toward it. How far depends on how much each side is trusted.
 
-The trust is set with **standard deviations**: how far off a measurement typically is, in meters for position and radians for heading. A small standard deviation means "trust this a lot". For a single number, a Kalman filter works out the right blend like this:
+A **standard deviation** describes the typical spread of an estimate, in meters for position or radians for heading. A smaller value gives that estimate more weight. For one coordinate, the filter combines independent estimates like this.
 
 $$
 \hat{x} \leftarrow \hat{x} + K\,(z - \hat{x}), \qquad K = \frac{\sigma_{\text{est}}^2}{\sigma_{\text{est}}^2 + \sigma_{\text{vision}}^2}
 $$
 
-Where:
+The gain controls the size of each correction.
+
 - $\hat{x}$ is the estimate and $z$ is the vision measurement
 - $\sigma_{\text{est}}$ is the estimator's current uncertainty, which grows as odometry runs
 - $\sigma_{\text{vision}}$ is the measurement's uncertainty, which grows with distance to the tag
 - $K$ is the **gain**, between 0 (ignore the measurement) and 1 (jump to it)
 
-Right after a good measurement, $\sigma_{\text{est}}$ is small, so the next measurement moves the estimate only a little. After a long stretch without tags, $\sigma_{\text{est}}$ has grown, and the first new measurement moves the estimate a lot.
+In this filter, a good measurement shrinks $\sigma_{\text{est}}$. After a long stretch without tags, $\sigma_{\text{est}}$ grows and a measurement of the same quality gets more weight. **WPILib uses a fixed gain for a given set of standard deviations**, so waiting longer by itself doesn't make the next correction larger.
 
-Two details matter in practice:
+On a robot, check the heading source and capture time.
 
-- **Heading usually comes from the gyro.** A gyro measures heading very well over the length of a match. Vision heading from a single tag is poor (see [§4.5](/docs/vision/pose-estimation#45-many-tags-one-solve)). Many teams give vision a very large heading standard deviation, so it corrects only $x$ and $y$.
-- **Latency compensation.** The estimator keeps a short history of odometry. When a measurement arrives, it is applied at the time the image was captured, and the odometry since then is replayed on top. Without this, a moving robot is pulled toward where it used to be.
+- **Heading usually comes from the gyro.** A single tag gives a [weak heading estimate](/docs/vision/pose-estimation#45-many-tags-one-solve). Give vision a very large heading standard deviation to correct mostly $x$ and $y$. A bad heading can still have biased the position during the camera solve.
+- **Latency compensation.** Compare vision with the estimate at capture time, then apply the motion since then. Comparing with the current pose pulls a moving robot toward where it used to be.
 
-WPILib's pose estimators (such as `SwerveDrivePoseEstimator`) do both. `addVisionMeasurement(pose, timestamp, stdDevs)` takes the vision pose, the capture time, and the standard deviations. They use a simpler, fixed gain instead of the one above. [WPILib Pose Estimators](/docs/localization/wpilib-estimator#321-the-gain) explains the difference, and [Kalman Filters](/docs/localization/kalman-filters) covers the full filter.
+In WPILib, `addVisionMeasurement(pose, timestamp, stdDevs)` takes the vision pose, capture time, and standard deviations. See [WPILib Pose Estimators](/docs/localization/wpilib-estimator#321-the-gain) for the fixed gain and [Kalman Filters](/docs/localization/kalman-filters) for the full filter.
 
 ## 1.5 Try it: one match of driving
 
-The widget below drives a robot around a figure-eight for a full 150-second match. Odometry has a wheel diameter error, gyro drift, and random collisions that make the wheels slip by 0.2 to 1 m each. The robot has a camera on its front and back. When a tag is in view, the vision measurement goes into a simple Kalman filter like the one above.
+The robot drives figure-eights for 150 seconds. The default run includes wheel scale error, gyro drift, and small random slips. Each collision adds a 0.2 to 1 m jump. Front and rear cameras check for tags ten times per second. The filter uses the nearest visible tag and trusts the gyro for heading.
 
 <OdometryDrift />
 
-Things to try:
+With the defaults, position error averages **2.06 m with odometry alone** and **16 cm with vision**. The odometry readout shows the final error (3.14 m). The fused readout shows the average over the run.
 
-- **Turn vision off.** Odometry error jumps at every collision and is never corrected. With the default three collisions per minute it ends the match meters off, and the dashed path can leave the field.
-- **Set collisions to 0 and wheel error to 0.** Only gyro drift is left. The odometry path slowly rotates away from the true one.
+- **Turn vision off.** Watch the error jump after a collision. A later slip can increase or decrease the total error.
+- **Set collisions and wheel error to 0.** The path slowly rotates as the gyro drifts. Small random slips remain even if you also set drift to zero.
 - **Turn up vision noise.** The fused estimate gets noisier, and it follows odometry more closely between measurements. The filter trusts noisy measurements less.
-- **Watch the fused error after a collision.** It jumps, then drops back as soon as the next few tags come into view.
-- **Set collisions to 20 per minute.** This is a heavy defense match. The fused estimate still stays within tens of centimeters most of the time, but its worst moments are much worse, right after a hit and before a tag comes into view.
+- **Watch the fused error after a collision.** It jumps, then usually drops as new tag measurements arrive.
+- **Set collisions to 20 per minute.** The fused error averages 25 cm but peaks at 1.15 m. Look for the highest peaks just after a hit.
 
-The widget leaves out latency, motion blur, and bad measurements. A real estimator needs latency compensation and a filter that rejects outliers. Those are covered on the [pose estimation page](/docs/vision/pose-estimation#46-from-solution-to-robot-pose).
+The widget uses an illustrative field layout and leaves out latency, motion blur, and false detections. Real systems need [latency compensation](/docs/localization/wpilib-estimator#33-latency-compensation) and [outlier checks](/docs/vision/pose-estimation#46-from-solution-to-robot-pose).
 
 ## 1.6 What's next
 
-Before going into the math, decide what you want the camera to tell you: where a target is **relative** to the robot, or where the robot is on the **whole field**. That choice is the topic of [Relative vs. Global Positioning](/docs/vision/positioning).
+[Relative vs. Global Positioning](/docs/vision/positioning) compares two goals. You can locate a target relative to the robot, or locate the robot on the field.
 
-The [Localization](/docs/localization) section covers the estimator side in depth: odometry math, Kalman filters, WPILib's pose estimators, and factor graphs.
+[Localization](/docs/localization) goes deeper into odometry, Kalman filters, WPILib pose estimators, and factor graphs.

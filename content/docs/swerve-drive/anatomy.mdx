@@ -1,18 +1,13 @@
 ---
 title: Anatomy of a Swerve Drive
-description: The parts of a swerve module and drivetrain and what each one does. Drive and steer motors, gear ratios, the absolute encoder, coupling, wheels, and the gyro.
+description: Identify the parts of a swerve module, set its steering zero, and account for gearing and coupling.
 ---
 
-A swerve drive is four identical **modules** bolted to the frame, plus a gyro and the software that ties them together. This page takes a module apart and explains what each part is for. In short:
-
-1. **Each module has two motors.** The **drive motor** spins the wheel. The **steer motor** turns the module to point the wheel.
-2. **An absolute encoder tells the steer motor where the wheel points.** It remembers the angle through a power cycle. Its offset has to be set once per module.
-3. **Gear ratios set the module's character.** The drive ratio trades top speed for acceleration. The steer ratio sets how fast and how precisely the module turns.
-4. **The gyro gives the robot's heading.** Field-relative driving and odometry both depend on it.
+A typical swerve robot has four **modules** and a gyro. Each module controls one wheel. Its drive motor spins the wheel, its steer motor points it, and an absolute encoder measures which way it points. The gyro tracks the heading of the whole robot.
 
 ## 2.1 Inside a module
 
-The drawing below is the layout drawing of the MK3, a module from Swerve Drive Specialties (SDS). The MK3 is discontinued, but its parts are easy to see. The numbers in the drawing match the table.
+The discontinued Swerve Drive Specialties (SDS) MK3 makes the parts easy to see. Match the numbers in the drawing to the table.
 
 <MK3Drawing />
 
@@ -24,7 +19,7 @@ The drawing below is the layout drawing of the MK3, a module from Swerve Drive S
 | 4 | **Steering axis** | The vertical line the wheel turns around | The kinematics needs its position on the robot ([§2.7](#27-the-drivetrain-as-a-whole)) |
 | 5 | **Module plate** | Bolts the module to the frame | On the MK3, eight 1/4-20 threaded holes |
 | 6 | **Gear stages** | Reduce each motor's speed and multiply its torque | The steering stages end at a large gear that turns the fork. The drive stage feeds a shaft down the steering axis. |
-| 7 | **Drive motor** | Spins the wheel to move the robot | A Kraken X60 is the common choice. Runs a velocity loop. |
+| 7 | **Drive motor** | Spins the wheel to move the robot | A Kraken X60 is the common choice. Can run a velocity loop. |
 | 8 | **Steer motor** (or **azimuth** motor) | Turns the module to point the wheel | Often a Kraken X44 or X60. Runs a position loop. |
 | | **Absolute encoder** | Measures the angle the wheel points, even right after power-up | Hidden in the drawing. On the MK3 it sits in the center of the module and reads the steering angle directly ([§2.3](#23-the-absolute-encoder)). |
 
@@ -38,25 +33,29 @@ The word **azimuth** means the direction the wheel points, measured as an angle.
 
 A **gear ratio** says how many times the motor turns for each turn of the output. A drive ratio of 6.75:1 means the drive motor turns 6.75 times for each turn of the wheel.
 
-**Drive ratio.** A lower number (for example 5:1) gives a higher top speed but less acceleration and less force per amp of current. A higher number (for example 8:1) gives the reverse. Module makers sell each module with several drive ratios to choose from. [Speed, Acceleration, and Traction](/docs/swerve-drive/performance#54-choosing-a-gear-ratio) shows how to choose.
+**Drive ratio.** A lower number (for example 5:1) gives a higher top speed but less force per stator amp and usually less starting acceleration. A higher number (for example 8:1) gives the reverse. Module makers sell each module with several drive ratios to choose from. [Speed, Acceleration, and Traction](/docs/swerve-drive/performance#54-choosing-a-gear-ratio) shows how to choose.
 
-**Steer ratio.** Turns of the steer motor per turn of the module. The MK3's is 12.8:1, and the MK5n's about 26.09:1. A higher ratio turns the module more slowly but holds its angle more precisely and against more scrub. Steering only has to turn the module a quarter turn at most ([§4.2](/docs/swerve-drive/module-control#42-never-turn-more-than-90)), so steering speed is rarely the limit.
+**Steer ratio.** Turns of the steer motor per turn of the module. The MK3's is 12.8:1, and the MK5n's about 26.09:1. A higher ratio gives more torque to overcome tread scrub but lowers the maximum steering speed. [Optimizing the wheel command](/docs/swerve-drive/module-control#42-never-turn-more-than-90) keeps each requested turn within a quarter turn.
 
 In CTRE's swerve API, these are `DriveMotorGearRatio` and `SteerMotorGearRatio` in `SwerveModuleConstants`. The Tuner X Swerve Project Generator fills them in from the module you pick.
 
 ## 2.3 The absolute encoder
 
-A Kraken has an encoder built into the motor. It is a **relative** encoder: it counts how far the rotor has turned since power-up, and starts from zero every time. That is fine for the drive motor, which only needs speed and distance. It is not enough for steering. After power-up, the steer motor would have no idea which way the wheel points.
+The Kraken's built-in encoder measures rotor angle within one turn at power-up. A gearbox makes that ambiguous. With a 12.8:1 steer ratio, one rotor turn moves the module 28.125°. Several wheel directions therefore give the same rotor reading. The drive motor only needs speed and changes in distance. Steering needs the actual wheel direction. See [Encoders](/docs/homing/encoders).
 
-An **absolute encoder** solves this. It reads a magnet fixed to the steering axis and reports the angle directly, from the moment it powers up. The steer motor uses it as its feedback sensor. In CTRE's swerve API, the steer motor's feedback source (`SteerFeedbackType`) can be:
+Put an **absolute encoder** on the steering axis to measure one full module turn directly. With a CANcoder, CTRE offers these [steering feedback options](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/configs/FeedbackConfigs.html).
 
 | Option | What it does | License |
 |:---|:---|:---|
 | `FusedCANcoder` | Combines the CANcoder's absolute angle with the motor's fast built-in encoder | Phoenix Pro |
-| `SyncCANcoder` | Sets the motor's built-in encoder from the CANcoder, then keeps the two in step | Phoenix Pro |
+| `SyncCANcoder` | Starts the rotor position from the CANcoder, then uses the rotor sensor and reports large disagreements | Phoenix Pro |
 | `RemoteCANcoder` | Uses the CANcoder reading directly as feedback | No Pro license needed |
 
-**The offset.** The magnet can be glued in at any angle, so each module's encoder reads some arbitrary value when its wheel points straight ahead. The **encoder offset** removes it. Line up all four wheels to point forward, read each encoder, and store the negative of that reading as the offset (`EncoderOffset` in `SwerveModuleConstants`, which the generator writes for you). On the CANcoder itself the matching config is `MagnetOffset`. An offset that is wrong by a few degrees makes the robot drift sideways or turn while it drives. An offset that is wrong by 180° makes that module drive backward.
+**Set the steering zero.** Magnet alignment varies by module. The encoder offset makes a forward-facing wheel read zero.
+
+1. **Align the wheels** using the module maker's forward orientation. A wheel turned 180° can look straight but drive backward.
+2. **Measure the offset.** Use Tuner X's calibration routine. For a manual check, start with zero offset and the correct sensor direction. Negate the forward reading in rotations to get the offset.
+3. **Verify the result.** Check `EncoderOffset` in `SwerveModuleConstants` (`MagnetOffset` on a CANcoder). With the offset applied once, each aligned module should read zero modulo one turn. A few degrees of error can cause drift.
 
 <Callout type="tip" title="Redo the offset">
   Redo the offset whenever a module is taken apart, or its encoder or magnet is moved.
@@ -66,7 +65,7 @@ An **absolute encoder** solves this. It reads a magnet fixed to the steering axi
 
 In most modules the drive shaft runs down the middle of the steering axis to the bevel gears ([§2.1](#21-inside-a-module)). Because of that, turning the module also turns the wheel a little, even when the drive motor holds still. The bevel gear rolls around the gear it meshes with.
 
-This **coupling** fools both control and odometry. While the module turns, the drive motor's encoder sees a rotation that didn't move the robot. CTRE's swerve API corrects for it with `CouplingGearRatio`: the number of drive motor rotations caused by one rotation of the module. The generator fills it in for the modules it knows.
+The reverse happens when the carpet holds the wheel still. Steering can turn the drive rotor without moving the robot. This **coupling** affects speed control and odometry. CTRE's `CouplingGearRatio` describes how many drive rotor turns one full azimuth turn produces with the wheel held still.
 
 ## 2.5 Wheels and tread
 
@@ -76,7 +75,7 @@ Tread compresses under the robot's weight and wears through a season, so the rea
 
 ## 2.6 The gyro
 
-The **gyro** (or IMU, inertial measurement unit) measures the robot's heading. A swerve robot uses it for two things:
+A **gyro** measures turn rate. An inertial measurement unit (IMU) combines a gyro with other sensors and can report heading by integrating the rate. Swerve uses heading in two places.
 
 1. **Field-relative driving.** The robot turns the driver's request from the field's frame into its own frame using the heading ([Swerve Kinematics §3.4](/docs/swerve-drive/kinematics#34-field-relative-driving)).
 2. **Odometry.** The heading from the gyro is much better than one worked out from the wheels ([Localization Basics](/docs/localization/basics#12-odometry-step-by-step)).
@@ -92,7 +91,7 @@ CTRE's Pigeon 2 is a common choice. Let it calibrate while the robot is still. [
 - **One module, or two versions.** The MK3 fits every corner, turned. A module whose footprint isn't symmetric, such as the MK5n, comes in two mirror-image versions. Diagonal corners take the same one, and neighboring corners take the other.
 - **The gyro.** Mount it flat, firmly, and near the center of the robot. Line its $x$ axis up with the robot's front, or tell the software how it is turned (the Pigeon 2's `MountPose` configs). A gyro that is tilted or loose reads the robot's turning wrong, and a heading error moves every field-relative command and every odometry step.
 - **Eight motors on CAN.** The four drive motors, four steer motors, four CANcoders, and the gyro all talk over CAN. A CTRE CANivore puts them on a faster CAN FD bus, which lets the swerve code read them more often. CTRE's `SwerveDrivetrain` runs odometry at 250 Hz on CAN FD by default ([Localization Basics §1.5](/docs/localization/basics#15-getting-better-odometry)).
-- **One battery.** All eight motors draw from the same battery. Current limits keep the wheels from slipping and the battery from sagging ([Speed, Acceleration, and Traction §5.5](/docs/swerve-drive/performance#55-current-and-the-battery)).
+- **One battery.** All eight motors draw from the same battery. Drive stator limits help control slip. Supply limits help reduce voltage sag ([Speed, Acceleration, and Traction §5.5](/docs/swerve-drive/performance#55-current-and-the-battery)).
 
 ## 2.8 The software pieces
 
@@ -103,4 +102,4 @@ CTRE's Pigeon 2 is a common choice. Let it calibrate while the robot is still. [
 | **Odometry** | Tracks the robot's pose from wheel distances, module angles, and the gyro | [Localization Basics](/docs/localization/basics) |
 | **Drive commands** | Turn joystick input or a planned path into a robot velocity | [Commanding the Modules §4.6](/docs/swerve-drive/module-control#46-from-joystick-to-motors) |
 
-WPILib has the math as plain classes (`SwerveDriveKinematics`, `SwerveModuleState`, `SwerveDriveOdometry`), and teams write the rest. CTRE's swerve API (`SwerveDrivetrain`, set up by the Tuner X Swerve Project Generator) does all of it, including a fast odometry thread. Team 2702 uses CTRE's API.
+WPILib provides the math in classes such as (`SwerveDriveKinematics`, `SwerveModuleState`, `SwerveDriveOdometry`). Team 2702 uses CTRE's `SwerveDrivetrain`, set up by the Tuner X Swerve Project Generator. It also manages module control and a fast odometry thread.

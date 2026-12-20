@@ -1,14 +1,13 @@
 ---
 title: Two Encoders and the Chinese Remainder Theorem
-description: How two absolute encoders on pinions with different tooth counts read a turret's angle over more than one turn, how to choose the tooth counts, how much error the solve tolerates, and how to run it safely.
+description: Measure a turret over more than one turn. Pick encoder gears, find the one angle that fits both readings, and check how much error the setup can tolerate.
 ---
 
-A turret ring is a large gear with nothing in the middle to mount an encoder on, so its encoder sits on a small pinion that meshes with the ring. A small pinion turns many times per turret turn, and its reading repeats each time. Two pinions with different tooth counts repeat at different places, and together they pin the turret down. In short:
+A turret ring often has an open center. Mount an encoder on a small gear, or **pinion**, that meshes with the ring. The pinion turns many times per turret turn, so the same reading fits several angles. A second pinion with a different tooth count can tell them apart.
 
-1. **One encoder repeats.** A 19-tooth pinion on a 200-tooth turret gear turns 10.5 times per turret turn. Its reading alone says where the turret is within a 34.2° slice, not which slice.
-2. **Two different pinions repeat together much less often.** A 19-tooth and a 21-tooth pinion only line up the same way again after 399 teeth of the turret gear: almost two full turns. Inside that range, each pair of readings belongs to one turret angle.
-3. **Solve by search.** List every turret angle that fits encoder A, predict what encoder B should read for each, and keep the one that matches.
-4. **Think in teeth.** Every wrong answer misses encoder B by at least a whole tooth of the turret gear. Accept a match only within a quarter tooth, 0.45° on a 200-tooth gear. Solve once with the turret still, and keep the turret still if the solve fails.
+1. **Check the range.** On a 200-tooth ring, a 19-tooth pinion turns about 10.5 times per turret turn. Its angle repeats every 34.2° of turret travel. Add a 21-tooth pinion and the pair repeats only after 399 teeth, nearly two turret turns.
+2. **Search the travel.** List every angle that fits encoder A and predict each reading for B. Accept exactly one match within a quarter tooth (0.45° on this ring).
+3. **Check before moving.** Solve with the turret still. If the readings don't give one clear match, block automatic motion and report the problem.
 
 ## 5.1 The problem
 
@@ -17,13 +16,13 @@ Turrets often need more than 360° of travel, so they can track a target while t
 | Option | Trade-off |
 |:---|:---|
 | **One encoder geared down**, turning less than once over the whole travel | Simple, but needs a large gear on the encoder, and each encoder count covers more turret angle. |
-| **An index sensor** with the motor's rotor angle ([§4.4](/docs/homing/sensors#44-sensor-plus-rotor-angle)) | One cheap sensor, but someone has to turn the turret over it before the match. |
+| **An index sensor** with the motor's rotor angle ([§4.4](/docs/homing/sensors#44-sensor-plus-rotor-angle)) | Inexpensive. The turret must start near home or move there first. The home window must occur only once in the travel. |
 | **A known starting angle**, lined up by eye or with an alignment pin | No sensor, but easy to get wrong, with nothing to check it. |
 | **Two encoders on small pinions** | Absolute at power-up over more than a turn, and fine resolution. Needs a second encoder and the math on this page. |
 
 ## 5.2 Counting in teeth
 
-Count the turret's position in **teeth**: how many teeth of the turret gear have passed a pinion since zero. On a 200-tooth gear, each tooth is 1.8° of turret.
+Measure the turret's position in **teeth** by counting how many ring teeth have passed a pinion since zero. On a 200-tooth ring each tooth covers 1.8° of turret rotation. Assume both encoders read zero at home and count up with positive turret motion.
 
 Pinion A has 19 teeth. Each time 19 turret teeth pass it, it makes one full turn and its reading starts over. So encoder A's reading, times 19, is the turret position's **remainder** after dividing by 19. Mathematicians write this as "position mod 19". Encoder B, with 21 teeth, gives the position mod 21.
 
@@ -32,15 +31,15 @@ Pinion A has 19 teeth. Each time 19 turret teeth pass it, it makes one full turn
 - Encoder A: 125 = 6 × 19 + 11, so the remainder is 11, and A reads 11/19 = 0.579 rotation.
 - Encoder B: 125 = 5 × 21 + 20, so the remainder is 20, and B reads 20/21 = 0.952 rotation.
 
-Now work backward. Encoder A says the position is one of 11, 30, 49, 68, 87, 106, 125, and so on, every 19 teeth. Divide each by 21 and look at the remainder: 11, 9, 7, 5, 3, 1, 20. Only 125 leaves 20, which is what B reads. The turret is at 125 teeth, 225°.
+Now work backward. Starting at 11 teeth, add 19 for each full turn of A. The first seven possibilities are 11, 30, 49, 68, 87, 106, and 125 teeth. Their remainders after dividing by 21 are 11, 9, 7, 5, 3, 1, and 20. The first match with B is 125 teeth, or 225°.
 
-This is the **Chinese Remainder Theorem** (CRT): if two numbers share no common factor, knowing a position's remainder for each pins the position down within their product. Here that is 19 × 21 = 399 teeth. In general, the two remainders repeat together every **lcm(a, b)** teeth, the least common multiple of the two tooth counts. So the turret angle is unique over:
+The **Chinese Remainder Theorem** explains why this works. If the tooth counts have no common factor greater than 1, the repeat distance equals their product. Here that is 19 × 21 = 399 teeth. In general, use the **least common multiple**, written $\operatorname{lcm}(a,b)$. Divide by the number of teeth on the turret ring to get the range in turns.
 
 $$
 \text{unique range} = \frac{\operatorname{lcm}(a, b)}{T} \text{ turret turns}
 $$
 
-where $a$ and $b$ are the pinions' teeth and $T$ is the turret gear's. For 19, 21, and 200, that is 399 / 200 = 1.995 turns, or 718°.
+Here $a$ and $b$ are the pinion tooth counts and $T$ is the ring tooth count. For 19, 21, and 200, the range is 399 / 200 = 1.995 turns, or 718.2°. The travel must be **shorter** than that. At exactly 718.2° both endpoints would give the same readings.
 
 Real readings aren't whole teeth, because the turret can stop anywhere. The solve below works with fractions in the same way. It uses encoder A for the fine angle, and encoder B only to choose which slice.
 
@@ -49,68 +48,68 @@ Real readings aren't whole teeth, because the turret can stop anywhere. The solv
 1. **List the candidates.** Encoder A's reading $r_A$ fits one turret angle per turn of pinion A, $a$ teeth apart. Keep every one inside the travel.
 2. **Predict encoder B for each.** Turn the candidate angle into turns of pinion B.
 3. **Measure the miss.** Subtract the prediction from B's actual reading $r_B$, wrap it to half a turn either way, and multiply by $b$ to get teeth.
-4. **Pick the smallest miss.** Accept it only if it is under a quarter tooth. Otherwise, report a failure.
+4. **Count the matches.** Keep candidates with an absolute miss of at most a quarter tooth. Accept the angle only if exactly one candidate remains.
 
-In symbols, with angles in turret turns and $k$ counting the candidates:
+For each integer $k$, compute the candidate angle $\theta_k$ in turret turns and its signed miss $m_k$ in teeth.
 
 $$
 \theta_k = \frac{a\,(k + r_A)}{T}, \qquad m_k = b \cdot \operatorname{wrap}\!\left(r_B - \frac{T\,\theta_k}{b}\right)
 $$
 
-**Why a quarter tooth.** The right candidate misses only by however much the two encoders disagree. Every wrong candidate is a whole number of A's slices away, and none of those is a whole number of B's slices inside the unique range. So each wrong candidate misses by at least one whole tooth, give or take the disagreement. That leaves a one-tooth gap between right and wrong. Accepting only misses under a quarter tooth keeps a wide margin on both sides. A larger disagreement gets the solve refused, instead of letting it pick a wrong answer.
+**Why a quarter tooth?** Two different candidates in the unique range are a whole number of teeth apart. Their predicted readings on B differ by at least one tooth, even after wrapping. With less than a quarter tooth of disagreement, the right candidate stays close and the others miss by more than three quarters of a tooth. A large error can still make a wrong answer look right.
 
 <CrtTurret />
 
-The defaults are the example above: a 200-tooth turret gear, 19- and 21-tooth pinions, the turret at 225°, and travel of ±270°. Encoder A fits 16 candidates in the travel, and only the one at 225° matches B.
+At the defaults (225°, travel ±270°), 16 angles fit A. Only 225° matches B. The model adds the entire disagreement to encoder B. On the robot, errors in either encoder matter.
 
-Things to try:
+Press **Reset** between experiments.
 
-1. **Raise the disagreement.** Up to a quarter tooth (0.45°), the solve is accepted and right. Between a quarter and three quarters of a tooth, it is refused: no candidate is a clean match. Past three quarters (1.35°), a wrong candidate fits within a quarter tooth and is accepted. It is 342° or 376° off.
+1. **Change the disagreement.** At 0.40° the solve gives 225°. At 0.90° it refuses. At +1.80° it accepts −151.2°, a 376.2° error. At −1.80° it accepts −117°, a 342° error.
 2. **Make the pinions equal.** With both at 19 teeth, every candidate matches, and the solve is ambiguous everywhere.
 3. **Try 18 and 21 teeth.** They share a factor of 3, so the remainders repeat together every 126 teeth, a range of only 227°.
-4. **Widen the travel to ±360°.** The travel is now longer than the 718° unique range. Turn the turret to 359° and two candidates fit.
+4. **Widen the travel to ±360°.** Set the turret to 359°. Both 359° and −359.2° fit.
 
 ## 5.4 Choosing the tooth counts
 
-1. **Pick pinions with no common factor.** Then lcm(a, b) is their product, and the range is as long as it can be. Close tooth counts are fine: 19 and 21, or 20 and 21.
+1. **Prefer pinions with no common factor greater than 1.** Their least common multiple is their product. Close tooth counts can work well, such as 19 and 21 or 20 and 21.
 2. **Cover the travel with margin.** The unique range has to be longer than the travel, plus how far the turret can coast past its soft limits. Otherwise a turret that overshoots one end can read as being near the other.
-3. **Larger pinions give more range,** but they turn fewer times per turret turn. Each encoder's own error is divided by how many times its pinion turns per turret turn, so smaller pinions read the turret more finely.
+3. **Trade range for resolution.** With no shared factor, larger pinions extend the range but turn fewer times per turret turn. Smaller pinions reduce the turret angle represented by each encoder count.
 
 On a 200-tooth turret gear:
 
 | Pinions | lcm (teeth) | Unique range |
 |:---|:---|:---|
-| 13 and 15 | 195 | 0.98 turn (351°) |
-| 17 and 19 | 323 | 1.6 turns (581°) |
-| 19 and 21 | 399 | 2.0 turns (718°) |
+| 13 and 15 | 195 | 0.975 turn (351°) |
+| 17 and 19 | 323 | 1.615 turns (581.4°) |
+| 19 and 21 | 399 | 1.995 turns (718.2°) |
 | 20 and 21 | 420 | 2.1 turns (756°) |
-| 25 and 27 | 675 | 3.4 turns (1215°) |
-| 18 and 21 | 126 | 0.63 turn (227°), since both share a factor of 3 |
+| 25 and 27 | 675 | 3.375 turns (1215°) |
+| 18 and 21 | 126 | 0.63 turn (226.8°), since both share a factor of 3 |
 
 AndyMark's 6.875 in turret kit uses a 200-tooth gear, and offers encoder mounts for 19- and 21-tooth pinions for this method ([product page](https://andymark.com/products/6-875-in-turret-assembly)).
 
 ## 5.5 The error budget
 
-The solve works only while the two encoders agree. Turn every error into turret degrees and add them up. On a 200-tooth gear, the total has to stay under a quarter tooth, 0.45°, for the solve to be accepted.
+Convert each possible error to turret degrees. Add their worst-case sizes to estimate how far the readings could disagree. On this 200-tooth ring, aim well below 0.45°. Agreement alone can't prove accuracy. If both readings shift by 1° of turret angle in the same direction, they still match each other but the answer shifts by 1°.
 
 | Source | Size | Fix |
 |:---|:---|:---|
-| **Backlash at each pinion** | The pinion can sit anywhere in its backlash. It is measured at the turret gear's teeth, so it counts in full. | Mesh the pinions tightly against the turret gear. |
-| **The turret moving between the two reads** | Speed × time between reads. At 90°/s with reads 10 ms apart, 0.9°: half a tooth. | Solve only with the turret still. |
+| **Backlash at each pinion** | The play between teeth can shift the reading when the turret reverses. | Minimize play while keeping the gears free to turn across the full travel. |
+| **Motion between samples** | Multiply speed by the time between readings. At 90°/s, 10 ms gives 0.9°, or half a tooth. | Solve only with the turret still. |
 | **Encoder offsets** | An offset error at the encoder, divided by its pinion's turns per turret turn (about 9.5 for B). 4° at encoder B is 0.42° of turret. | Set both offsets carefully, at the same turret position. |
-| **Encoder noise** | Divided by the same factor, so small. | None needed. |
+| **Encoder noise** | Divide the encoder's variation by its turns per turret turn. | Record several readings at rest and check the spread. |
 
-**A wrong answer is never close.** On the 19 and 21 example, the nearest wrong candidates are 190 and 209 teeth away: 342° and 376° of turret. A turret that thinks it is 342° from where it is will wind its cables up as soon as it tries to aim. This is why the solve must refuse when the match isn't clean, and why the code must not move the turret after a refusal.
+**Watch for a full turn of error.** In the 19 and 21 example, candidates whose predictions miss B by one tooth can be 190 or 209 ring teeth away (342° or 376.2°). A wrong angle that large can wind up the cables on the first move. Test the result against a physical reference before trusting automatic aiming.
 
 ## 5.6 Running it on the robot
 
-1. **Configure both encoders the same way.** Each must count up as the turret turns in its positive direction. Pinions that mesh directly with the turret gear turn the opposite way, so invert them with `SensorDirection`. Each must read 0 with the turret at 0, set with `MagnetOffset`.
-2. **Solve once, with the turret still.** At boot, or while disabled, once both encoders report valid readings. Refresh both readings together, for example with `BaseStatusSignal.refreshAll()`.
-3. **Seed the motor.** Call `setPosition()` with the solved angle, then control the turret with the motor's encoder. CRT finds the starting angle. It isn't a feedback sensor.
+1. **Configure both encoders.** Set `SensorDirection` so both count up with positive turret motion. External pinions turn opposite the ring. Check the readings after mounting. Set both to zero at turret zero using [`MagnetOffset`](/docs/homing/encoders#34-the-offset-and-the-wrap-point).
+2. **Solve once, with the turret still.** Wait for two fresh, valid readings at boot or while disabled. `BaseStatusSignal.refreshAll()` retrieves both signals together, but the underlying samples can come from different times. Check their timestamps.
+3. **Seed the motor.** Call `setPosition()` with the solved angle in turret rotations. Check the return status before setting the homed flag. The motor's encoder tracks motion after that.
 4. **Handle a refused solve.** Raise an alert, flash the LEDs, and keep the turret still until someone checks it.
-5. **Check the margin.** Turn the turret slowly through its whole travel and log the miss, in teeth, from a solve at each point. It should stay near zero everywhere. Misses that grow at some angles point to backlash or a gear that isn't centered.
+5. **Check the margin.** At several positions across the full travel, stop the turret and log the miss in teeth. Approach each position from both directions. Large misses at certain angles can reveal backlash or an off-center gear.
 
-A sketch of the solver:
+This example returns an empty result when no angle fits or when more than one angle fits.
 
 ```java
 private static final int TURRET_TEETH = 200;
@@ -122,24 +121,23 @@ private static final double MAX_TURRET = 0.8;
 /** Turret angle in rotations from the two encoder readings, or empty if they don't agree. */
 static Optional<Double> solveTurret(double readA, double readB) {
   double step = (double) A_TEETH / TURRET_TEETH; // Turret rotations per turn of pinion A.
-  double best = 0;
-  double bestMiss = Double.POSITIVE_INFINITY;
+  Optional<Double> match = Optional.empty();
   for (int k = (int) Math.ceil(MIN_TURRET / step - readA); (k + readA) * step <= MAX_TURRET; k++) {
     double turret = (k + readA) * step;
     double predictedB = turret * TURRET_TEETH / B_TEETH;
     // How far encoder B misses this candidate, in teeth of the turret gear.
     double miss = Math.abs(MathUtil.inputModulus(readB - predictedB, -0.5, 0.5)) * B_TEETH;
-    if (miss < bestMiss) {
-      bestMiss = miss;
-      best = turret;
+    if (miss <= 0.25) {
+      if (match.isPresent()) return Optional.empty(); // Ambiguous.
+      match = Optional.of(turret);
     }
   }
-  return bestMiss < 0.25 ? Optional.of(best) : Optional.empty();
+  return match;
 }
 ```
 
-`readA` and `readB` are the encoders' absolute positions in rotations, such as a CANcoder's `getAbsolutePosition()`. A CANcoder reads from −0.5 to 0.5 by default, and from 0 to 1, as in the example above, with `AbsoluteSensorDiscontinuityPoint` set to 1. The solver works with either. The travel of ±0.8 rotation (576°) is shorter than the 718° unique range, so two candidates can't both match.
+`readA` and `readB` are absolute encoder readings in rotations, such as a CANcoder's `getAbsolutePosition()` value. The solver accepts the default $[-0.5,0.5)$ range or $[0,1)$ with `AbsoluteSensorDiscontinuityPoint` set to 1. The search covers ±0.8 turn (576° total), leaving 18° at each end beyond the ±270° working travel. Keep the working limits in place even when the search includes that margin.
 
-**Community code.** YAMS (Yet Another Mechanism System) is a community library for FRC mechanisms, not part of WPILib or Phoenix 6. It includes a CRT helper, EasyCRT, contributed by Team 6911, with worked gear layouts and a check that the range covers the travel ([EasyCRT docs](https://yams.yassrobotics.com/documentation/details/easycrt), as of November 2026). It uses the same search as this page. It accepts a match within a quarter of the gap between candidates, which is a quarter tooth for pinions with no common factor.
+**Community code.** As of December 2026, the community library YAMS (Yet Another Mechanism System) includes [EasyCRT](https://github.com/Yet-Another-Software-Suite/YAMS/blob/master/EasyCRTGuide.md), contributed by Team 6911. The guide shows gear layouts, the same search, and a range check. Its match tolerance is a quarter of the spacing between predictions, or a quarter tooth for pinions with no common factor greater than 1. Check the [migration notes](https://github.com/Yet-Another-Software-Suite/YAMS/blob/master/MIGRATION.md) if your version uses `EasyCRTConfig`.
 
 **Is it worth it?** CRT adds an encoder, a pinion, and math that fails badly when the encoders disagree. Use CRT when only small pinions fit and the turret must know its angle over more than one turn the moment it powers up.

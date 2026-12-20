@@ -69,7 +69,7 @@ export const SwerveGearing = () => {
           value={ratio}
           min={4}
           max={9}
-          step={0.05}
+          step={0.01}
           format={(v) => `${fmt(v)}:1`}
           onChange={setRatio}
         />
@@ -160,11 +160,9 @@ export const SwerveGearing = () => {
         />
       </div>
       <p className="text-xs text-fd-muted-foreground">
-        A full-throttle sprint in a straight line, with all four modules pushing. Each motor gets the stator current
-        limit, or less once back-EMF leaves too little voltage to push it. The slip current is the stator current at
-        which the treads break loose, with the weight shared equally by the four wheels. A limit above it spins the
-        wheels, and the model then caps the acceleration at μg. The model holds the battery at 12 V and ignores gear
-        losses, rolling drag, and battery sag, so a real robot is slower and reaches about 80 to 90% of the free speed.
+        The robot starts from rest and crosses the finish line at speed. The model assumes equal weight on each wheel
+        and caps acceleration at μg. Back-EMF limits stator current at high speed. The model holds the battery at 12 V
+        and ignores supply current limits, gear losses, and rolling drag.
       </p>
     </Widget>
   );

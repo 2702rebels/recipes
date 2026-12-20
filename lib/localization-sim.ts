@@ -201,11 +201,15 @@ export function makeLineScenario(params: LineScenarioParams): LineScenario {
     odometry.push(moved + random.normal() * Math.sqrt(variance));
   }
 
-  const every = Math.max(1, Math.round(1 / (params.visionRate * LINE_DT)));
+  // Round each capture time to a simulation step. Rounding the period would turn 15 Hz into 20 Hz.
+  const samplesPerStep = Math.min(1, params.visionRate * LINE_DT);
   const gap = params.gap;
   const inGap = (time: number) => gap !== null && time >= gap[0] && time < gap[1];
   const candidates: number[] = [];
-  for (let k = every; k <= steps; k += every) if (!inGap(t[k])) candidates.push(k);
+  for (let frame = 1; frame <= steps * samplesPerStep; frame++) {
+    const k = Math.round(frame / samplesPerStep);
+    if (!inGap(t[k])) candidates.push(k);
+  }
   // Bad measurements go right after the gap, where a filter trusts vision most. Without a gap, spread them out.
   const bad = new Set<number>();
   if (params.outliers > 0) {

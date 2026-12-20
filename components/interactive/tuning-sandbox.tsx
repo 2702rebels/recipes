@@ -226,17 +226,15 @@ export const TuningSandbox = () => {
       </div>
 
       <p className="text-sm text-fd-muted-foreground">
-        Start with <strong className="text-fd-foreground">Voltage, kP only</strong>: back-EMF damps the move, so it
-        settles without kD. Switch to <strong className="text-fd-foreground">Torque, kP only</strong> and the same kind
-        of tune rings, because torque mode has no back-EMF damping. CTRE&apos;s gains add kD and settle cleanly. Push kD
-        much higher and the loop starts to chatter: that is the latency limit from step 6 of the turret procedure.
+        Try <strong className="text-fd-foreground">Voltage, kP only</strong>. Back-EMF helps the turret settle. With{" "}
+        <strong className="text-fd-foreground">Torque, kP only</strong>, the stator current loop offsets that damping
+        while voltage is available. Compare the two kD presets to see how too much kD can cause chatter when feedback is
+        delayed.
       </p>
       <p className="text-xs text-fd-muted-foreground">
-        A 20:1 turret on a Kraken X60 (FOC), {INERTIA} kg·m², with friction equal to kS = 1.25 A. Runs the loop at 1 kHz
-        with an ideal current loop, a 12 V supply, and the chosen output delay. The current limit and the plotted
-        current are stator (motor winding) current, set by <code>StatorCurrentLimit</code>. In torque mode{" "}
-        <code>PeakForwardTorqueCurrent</code> caps it the same way. Supply (battery) current is not shown. Real
-        mechanisms add backlash, compliance, and sensor noise, so use the results as intuition, not as gains to copy.
+        A 20:1 turret on a Kraken X60 (FOC), {INERTIA} kg·m², with friction equivalent to 1.25 A of stator current.
+        Gains use turret rotations. The model runs at 1 kHz with a 12 V supply and the selected delay. It applies the
+        stator current limit in both modes and ignores supply current limits, backlash, flex, and sensor noise.
       </p>
     </Widget>
   );

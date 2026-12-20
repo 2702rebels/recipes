@@ -3,12 +3,13 @@ title: Why Swerve
 description: Tank, mecanum, and other FRC drivetrains compared. What a holonomic drive is, what swerve does better, and what it costs.
 ---
 
-A **drivetrain** is the part of the robot that moves it around the field: the wheels, the motors that turn them, and the gearboxes in between. This page compares the drivetrains FRC teams have used and explains why most competitive teams now use swerve. In short:
+A **drivetrain** moves the robot around the field. It includes the wheels, motors, and gearboxes. Choose one your team can build, maintain, and practice driving early in the season.
 
-1. **Swerve is holonomic.** Where the robot goes and which way it faces are controlled separately. It can shoot, intake, or keep a camera on a tag while it drives.
-2. **It keeps full traction in every direction.** Every wheel is a normal tread wheel turned to face the way the robot moves. Mecanum and omni wheels give up grip to move sideways.
-3. **It costs more in every other way:** eight motors instead of four or six, more money, more weight, more software, and more maintenance.
-4. **Tank drive is still a good choice** for a team that can't afford those costs. It is simple, strong, and hard to break.
+| If you need to… | Consider | Trade-off |
+|:---|:---|:---|
+| Get a sturdy robot driving quickly | Tank | You have to turn to move sideways. |
+| Strafe with four drive motors and no steering motors | Mecanum | Rollers limit how hard you can push. |
+| Keep a camera or shooter aimed while driving in any direction | Swerve | Four independently steered modules add cost, weight, and software. |
 
 ## 1.1 What a drivetrain has to do
 
@@ -20,31 +21,31 @@ A drivetrain that can control all three at once, each separately, is **holonomic
 
 ## 1.2 Tank drive
 
-A **tank drive** (also called a skid-steer or differential drive) has wheels on the left and right sides that all point forward. The wheels on one side are geared together and driven by the same motors. The robot drives straight when both sides turn at the same speed, and turns when they turn at different speeds. It spins in place when the sides turn in opposite directions.
+A **tank drive** (also called a skid-steer or differential drive) has wheels on the left and right sides that all point forward. The wheels on one side are geared together and driven by the same motors. The robot drives straight when both sides turn at the same speed, and turns when they turn at different speeds. It spins in place when the sides turn at equal speeds in opposite directions.
 
 A **West Coast Drive** is a common way to build one: a row of wheels on each side, cantilevered off a single rail, with the middle wheels set a little lower than the outer ones (a **dropped center**). The robot then rests on fewer wheels at a time, which makes it easier to turn.
 
-**What it does well:**
+**Strengths**
 
 - **Simple and cheap.** Two gearboxes, four to six motors, and parts any team can build or buy.
 - **Strong.** Every wheel is a tread wheel pointed forward, so the robot pushes hard in a straight line.
 - **Hard to break.** There are few moving parts and nothing to steer.
 
-**What it can't do:**
+**Limits**
 
-- **Move sideways.** It controls only two degrees of freedom: forward speed and turn rate. To go somewhere to the side, it has to turn first.
-- **Turn without scrubbing.** While it turns, the wheels at the front and back are dragged sideways across the carpet. That wastes power, wears tread, and makes turns harder the longer the wheelbase.
-- **Face one way while driving another.** Aiming a shooter or a camera means pointing the whole robot, which also changes where it drives.
+- **No sideways drive.** It controls only two degrees of freedom: forward speed and turn rate. To go somewhere to the side, it has to turn first.
+- **Tread scrub.** While it turns, the wheels at the front and back are dragged sideways across the carpet. That wastes power, wears tread, and makes turns harder the longer the wheelbase.
+- **Aiming depends on travel.** To aim a fixed shooter or camera, you have to turn the chassis. A turret can aim independently.
 
 ## 1.3 Mecanum drive
 
 A **mecanum wheel** has small rollers around its rim, set at 45° to the wheel's axle. The rollers spin freely. A mecanum wheel pushes the robot along the line of the roller touching the ground, at 45°, not straight ahead. A robot with four mecanum wheels mixes those pushes to go in any direction, as the diagram shows. Mecanum is holonomic and needs only four motors and no steering.
 
-The price is grip and efficiency:
+The rollers affect traction in three ways.
 
-- **Part of every push is wasted.** Each wheel pushes at 45°. When the robot drives straight, the sideways parts of the four pushes cancel each other. When it strafes, the forward and backward parts cancel.
-- **Rollers grip less than tread.** The robot can't push as hard, and other robots can push it around more easily.
-- **Rollers slip.** Wheel rotations don't match how far the robot moved as well as they do with tread, so odometry (tracking position from the wheels) is worse.
+- **Only part of each force points along the path.** Each wheel pushes at 45°. When the robot drives straight, the sideways parts of the four pushes cancel each other. When it strafes, the forward and backward parts cancel.
+- **Grip depends on the rollers.** Compared with a full tread, rollers often make the robot easier to push sideways.
+- **Slip affects odometry.** If the rollers slip, tracking position from wheel rotations becomes less accurate.
 
 ## 1.4 Other drivetrains
 
@@ -64,12 +65,12 @@ A swerve drive has four **modules**, usually one at each corner of the frame. Ea
 That gives swerve the strengths of both tank and mecanum:
 
 1. **Any direction, any heading.** The robot can drive to a scoring position while it turns to face the target, or keep a camera pointed at AprilTags while it drives. Shooting on the move is much easier when the heading doesn't depend on the path.
-2. **Full traction in every direction.** Every wheel is a tread wheel, turned to face the direction of travel. The robot pushes as hard sideways as it does forward, and resists being pushed from any side.
-3. **Faster paths.** The robot never has to stop and turn to change direction. It drives the straight line from one place to the next.
+2. **Tread grip in any direction.** For a pure strafe, all four wheels turn sideways. Each wheel can then push along its tread just as it does when driving forward.
+3. **Shorter paths.** The robot can move directly toward an open spot without turning its chassis first. The modules still need time to steer.
 4. **Better autonomous paths.** A path planner can choose the route and the heading separately, so the robot can turn toward its next target while it is still driving.
-5. **Good odometry.** Wheels roll in the direction they point, without the sideways scrub of a turning tank drive. The wheels agree with each other, so odometry works well ([Localization Basics](/docs/localization/basics#12-odometry-step-by-step)).
+5. **Good odometry.** Wheels roll in the direction they point, without the sideways scrub of a turning tank drive. When the wheels grip and the steering offsets are correct, their readings agree ([Localization Basics](/docs/localization/basics#12-odometry-step-by-step)).
 
-Swerve doesn't push harder than tank in a straight line. Both are limited by the same thing: how hard the treads grip the carpet ([Speed, Acceleration, and Traction §5.2](/docs/swerve-drive/performance#52-the-traction-limit)). What swerve adds is that grip in every direction, with no turn needed.
+For equal weight and tread grip, tank and swerve share the same [straight-line traction limit](/docs/swerve-drive/performance#52-the-traction-limit). Swerve can use that grip sideways too.
 
 ## 1.6 What swerve costs
 
@@ -78,20 +79,20 @@ Swerve doesn't push harder than tank in a straight line. Both are limited by the
 | **Money** | Four off-the-shelf modules and eight motors cost far more than a tank drivetrain. |
 | **Weight** | Eight motors, four modules, and their gears take a larger share of the robot's weight limit. |
 | **Software** | Kinematics, module control, encoder offsets, and odometry all have to be right. A sign error makes the robot spin or drive the wrong way. |
-| **Electrical** | Eight motors on the CAN bus, and eight motors drawing from one battery. Current limits matter more ([Speed, Acceleration, and Traction §5.5](/docs/swerve-drive/performance#55-current-and-the-battery)). |
-| **Maintenance** | Bevel gears and steering bearings wear, and tread wears faster than on a tank drive. Modules need regular checks. |
+| **Electrical** | Eight motors on the CAN bus, and eight motors drawing from one battery. Budget supply current across all eight ([Speed, Acceleration, and Traction §5.5](/docs/swerve-drive/performance#55-current-and-the-battery)). |
+| **Maintenance** | Check bevel gears, steering bearings, and tread for wear. |
 | **A gyro** | Field-relative driving and odometry need an accurate heading. A gyro that drifts or loses its zero makes the robot hard to drive. |
 | **Steering time** | A module has to turn before it can push in a new direction. Good control keeps this short ([Commanding the Modules](/docs/swerve-drive/module-control)). |
 
 ## 1.7 How swerve became common
 
-Teams have built swerve drives in FRC for a long time, but for many years each team had to design and machine its own modules. That limited swerve to teams with a machine shop and a lot of build time. Off-the-shelf modules changed that. The 221 Robotic Systems "Revolution" module was in use by 2011, and later modules from Swerve Drive Specialties (the MK4 shipped in 2021) and REV Robotics (the MAXSwerve, for the 2023 season) made swerve affordable and reliable for many more teams. Vendor software, such as CTRE's swerve API and the swerve classes in WPILib, made it much easier to program.
+Early teams often had to design and machine their own modules. By 2011, [Team 2767](https://www.strykeforce.org/documents/1/Mechanical_Design_Description_of_Stryke_Force_Swerve_Drive_Units.pdf) was learning on the commercial Revolution Swerve from 221 Robotic Systems. Later options included the [SDS MK4](https://www.chiefdelphi.com/t/sds-mk4-swerve-module/394644), announced in 2021, and REV's MAXSwerve for the 2023 season. Commercial modules reduced the machining work. WPILib's kinematics and CTRE's swerve API reduced the software work.
 
 ## 1.8 Choosing a drivetrain
 
-| If your team... | Consider |
+| Team situation | Recommendation |
 |:---|:---|
-| Is new, or has a small budget or little build time | Tank. It is cheap, strong, and quick to build. |
-| Can afford modules and has someone to own the software | Swerve. Start from a vendor's modules and the vendor's swerve code. |
+| First season, limited budget, or little build time | Tank. It is cheap, strong, and quick to build. |
+| Budget for modules and someone to maintain the software | Swerve. Start from a vendor's modules and the vendor's swerve code. |
 
 Swerve is only better if it works. Get a swerve robot driving early in the season, and practice with it. A well-driven tank robot beats a swerve robot that is still being debugged.

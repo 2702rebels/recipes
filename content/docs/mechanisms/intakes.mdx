@@ -1,50 +1,47 @@
 ---
 title: Intakes and Indexers
-description: How FRC robots pick up game pieces from the floor or a station, hold and feed them, and sense when they have one, with examples from recent games.
+description: Choose an intake, set roller speed and compression, feed pieces to the shooter, and detect when a piece is in place.
 ---
 
-An **intake** picks up game pieces. An **indexer** takes them from the intake, holds them, and feeds them to whatever scores them. The intake is often the subsystem that decides how fast a robot cycles: a robot that can't pick pieces up quickly can't score them quickly. In short:
+An **intake** collects game pieces. An **indexer** holds them and feeds them to the scoring mechanism. Start with three design questions.
 
-1. **Touch it, own it.** The best intakes grab a piece the moment they touch it, from a wide range of angles. Width and roller speed matter more than anything else.
-2. **Pick where the pieces are.** Floor intakes pick pieces up anywhere. Station intakes take them from a human player. Many robots need both.
-3. **Deploy only if you have to.** An intake that reaches past the bumper reaches more pieces but gets hit more. An intake inside the frame is safer but needs a game piece that fits under or through the bumper. *(Bumper cutouts open your robot up to risk of damage and entanglement and should be avoided unless it is the best or only option for the design.)*
-4. **Know whether you hold a piece.** In most games, a sensor that sees the piece will alert the robot that it has completed the aquisition, allowing it to more rapidly stop the intake and move on to the next action autonomously. These sensors can also be used to provide driver feedback, especially at a distance, allowing a tighter loop on cycling.
+1. **Where are the pieces?** A floor intake can collect loose pieces. A station intake can take them directly from a human player. Some robots need both.
+2. **Does the intake have to reach past the bumper?** Deploying it increases reach but exposes it to hits.
+3. **When should the rollers stop?** A sensor can stop a piece in the right spot and tell the driver to move on.
 
 ## 2.1 What makes a good intake
 
-Teams say a good intake is **"touch it, own it"**: once any part of the intake touches a game piece, the piece ends up inside the robot. Getting there takes a few things:
+**“Touch it, own it”** means the intake should grab a piece on first contact, even when the driver approaches at an angle.
 
 - **Width.** A wide intake gives the driver a large target. A full-width intake (as wide as the robot) can grab a piece the driver only roughly lines up with.
-- **"Rolly-Grabbers" reign supreme.** Rollers that actively pull pieces in are usually more effective than claw mechanisms which need precise alignment and timing to grip a game piece. Even if the mechanism does clamp, you can level it up by putting powered rollers on it.
-- **Roller speed.** If the rollers' surface moves slower than the robot drives, the robot pushes pieces away instead of pulling them in. A common rule of thumb is to make the roller surface at least twice as fast as the robot's top drive speed. *(Consider this a starting point for a single sided roller intake, not a law.)*
-- **Grip on any piece.** Game pieces vary in size, firmness, and wear over a season. Pick wheels to match the piece: soft wheels for hard pieces, hard wheels for soft ones ([Matching wheels to the piece](#211-matching-wheels-to-the-piece)).
-- **Strength.** The intake is usually the first part of the robot to hit walls, game elements, and other robots. Build it to take hits, and keep it inside the frame when it is not in use. When building a robust intake you have two avenues, either make it structurally strong to withstand impacts, or flexible to absorb them without breaking.
+- **Powered rollers.** Rollers pull pieces in as soon as they make contact. A claw needs more precise alignment and timing. Even a claw can use rollers to draw the piece into place before closing.
+- **Roller speed.** Slow rollers can push pieces ahead of the robot. For a single-sided intake, try a roller surface speed twice the robot's top drive speed. Multiply the roller circumference by its turns per second to get surface speed. Test at full approach speed with a piece loading the roller.
+- **Grip.** Test pieces of different sizes, firmness, and wear. Start by [matching the wheels to the piece](#211-matching-wheels-to-the-piece).
+- **Strength.** A deployed intake takes hits from walls, field elements, and other robots. Reinforce it or let it flex and spring back. Retract it when idle.
 
 ### 2.1.1 Matching wheels to the piece
 
-Something has to give where a wheel meets a game piece. If neither the wheel nor the piece gives, the wheel touches the piece at a point, slips, and jams on small changes in size. If both give, the grip changes from piece to piece. So make exactly one of them soft:
+A little give helps the intake grip pieces of different sizes without jamming. Start by choosing where most of that compression should happen.
 
 | Game piece | Wheels | Why | Examples |
 |:---|:---|:---|:---|
-| **Rigid** (hard plastic, PVC) | **Compliant wheels**: soft rubber or foam wheels that squash | The wheel wraps around the piece, grips more of it, and absorbs differences in size and position | 2023 cones, 2025 coral |
-| **Squashable** (foam, inflated balls) | **Solid wheels** or rollers: hard plastic, metal, or firm tread that doesn't squash | The piece squashes instead, and the grip comes from how much it squashes | 2022 cargo, 2024 notes, 2025 algae, 2026 fuel |
+| **Rigid** (hard plastic, PVC) | **Compliant wheels** made of soft rubber or foam | The wheel deforms around the piece and absorbs differences in size and position | 2025 coral |
+| **Squashable** (foam, inflated balls) | **Solid wheels** or rollers with firm tread | The piece deforms to fit the gap | 2022 cargo, 2024 notes, 2025 algae, 2026 fuel |
 
-With a squashable piece, the gap between the rollers (or between a roller and a plate) sets the grip. The amount the gap is smaller than the piece is called **compression**. Too little compression and the rollers slip. Too much and the piece jams or the motor stalls. Find the right amount by testing, and make the gap easy to adjust. Test with worn pieces too: foam and rubber get softer over a competition, which changes the grip.
+**Compression** is how much smaller the roller gap is than the piece. A 6 in ball going through a 5 in gap has 1 in of compression. Too little and the rollers slip. Too much and the piece jams or the motor stalls. Make the gap adjustable. Test new and worn pieces, including awkward shapes like the rubber cones from 2023.
 
 ## 2.2 Floor and station intakes
 
-Pieces typically come from two places: the floor, and **stations** along the field walls where human players feed them in.
+Robots collect pieces from the floor or from **stations** where human players feed them through the field wall.
 
 | Intake | Strengths | Weaknesses |
 |:---|:---|:---|
-| **Floor (ground) intake** | Picks up pieces anywhere: spilled pieces, pieces staged on the field for autonomous, pieces other robots dropped | Larger, heavier, and harder to design. Has to work at any approach angle |
-| **Station intake** | Simple, often just a funnel or a shelf grabber. The human player puts the piece in the same place every time | Every cycle has to go back to the station, which other robots can block or is a further distance to travel, lengthening the cycle time |
-
-Recent examples:
+| **Floor (ground) intake** | Collects pieces staged for autonomous and pieces dropped during play | Often larger and heavier. Must handle a range of angles |
+| **Station intake** | A funnel or shelf grabber can collect a piece from a predictable spot | Each trip back to the station takes time. Other robots can block the route |
 
 - **2023 Charged Up.** Cones were hard to pick up off the floor because they could lie on their side. Many robots took cones and cubes from the shelf of the double substation, where they stood upright.
 - **2024 Crescendo.** Notes lay flat on the floor and were easy to pick up, so floor intakes were the norm. Notes staged in the middle of the field made autonomous routines with many notes possible.
-- **2025 Reefscape.** Human players fed coral down a chute at the coral station. Many robots used a funnel that caught the coral and guided it into the end effector. Stronger robots could also pick up coral that fell or was staged on the field. Some had no separate intake at all: the arm swung its end effector down past the bumper and picked coral straight off the carpet.
+- **2025 Reefscape.** Many robots caught coral from the station chute in a funnel and guided it into the end effector. Some could also pick up fallen coral. Others used the end effector itself as a floor intake, swinging it past the bumper to reach the carpet.
 - **2026 Rebuilt.** Hundreds of fuel balls covered the field, so a wide floor intake was the main way to get them. A common design was a single full-width roller on a slide that pushed it out past the bumper. The human player could also feed fuel to a robot from the outpost.
 
 ## 2.3 Over, under, and through the bumper
@@ -56,54 +53,49 @@ Every robot has bumpers around its frame. An intake has to get pieces past them.
 | **Over the bumper** | The intake **deploys** (moves out) past the bumper and pulls pieces up and over it | Most pieces, including large balls. Needs a deploy mechanism |
 | **Under the bumper** | A gap under the bumper lets a flat piece slide in | Low, flat pieces such as the 2024 notes. Nothing to deploy, and nothing sticks out |
 | **Station funnel** | A funnel inside the frame catches pieces from a station | Station-only intakes, such as the 2025 coral funnels |
-| **Through the bumper** | The game piece or intake mechanism passes through a hole or slot in the bumper. | Game constraints, game piece geometry or mechanism design that prevent other intake styles. |
+| **Through the bumper** | The piece or intake passes through a gap in the bumper | When the rules allow a gap and other paths won't work. Gaps can expose parts to damage and entanglement |
 
-An over-the-bumper intake has to deploy, and the game manual limits how far a robot may reach past its frame perimeter. The limit changes each year: 48 in for 2023, 12 in for 2024 and 2026, and 18 in for 2025.
+Check the year's bumper and [extension rules](/docs/mechanisms/positioning#41-what-sets-the-reach) before sizing the intake. Measure the full path, including the swing out of the robot.
 
-Intakes tend to deploy one of three ways:
+Three common designs move the rollers past the bumper.
 
-- **On a single pivot**, also called a **slapdown** intake. The intake swings out and down on an axle. This is the most common design. From the point of view of the controller, it is an arm ([Five Mechanisms to Tune](/docs/mechanisms/control-types#61-the-five-types)).
-- **On a slide.** The intake moves straight out on rails. It is a linear deployment. Many 2026 robots deployed their intakes this way.
-- **On a four-bar**, The intake swings out on two axles, forming a parallelogram. This keeps the intake level or following a specified path as it deploys. Similarly to the slapdown intakes, it is controlled like an arm.
+- **Pivot (slapdown).** The intake swings out and down on an axle. Tune the pivot as an arm ([Five Mechanisms to Tune](/docs/mechanisms/control-types#61-the-five-types)).
+- **Slide.** The intake moves straight out on rails. Tune it as a linear deployment. Many 2026 robots used this layout.
+- **Four-bar.** Two pivoting links connect the intake to the frame. A parallelogram keeps the rollers at a fixed orientation. Other link lengths change the angle as the intake deploys. Start with an arm tune and check the holding effort across the travel.
 
 | | Pivot (slapdown) | Slide | Four-bar |
 |:---|:---|:---|:---|
-| **Space when stowed** | Little. It folds up vertically inside the frame perimeter | More. It needs room inside the robot for its whole stroke | Moderate to lots. A four-bar folds in a predictable way, but depending on geometry can take up significant space, inside the frame |
-| **Holding position** | Harder. Game pieces push the rollers up as they come in, so the pivot has to fight to stay level | Easier. Moving in a straight line is simpler to hold than a swinging arm | Similar to the pivot. The four-bar has to fight to stay level when pieces push on it, though the parallelogram helps maintain orientation |
-| **Head-on hits** | More likely to break. The structure is rigid, with nowhere to give | Better. A hit pushes the slide back in along its rails | Moderate. A four-bar can absorb some hits due to its linkages, but strong impacts can still damage it |
-| **Building it** | Simpler. A pivot is an axle and a gearbox | Harder. Rails that stay smooth and straight after hits take care to make | Harder. A four-bar tends to have a higher part count. More axles and linkages to align and keep strong |
-
-An intake that is deployed can hit things and be hit. Pull it back in when the robot isn't intaking, and make sure the deploy mechanism can be driven back in, or survive, if it gets bent.
+| **Space when stowed** | Can fold vertically | Needs room for the rails and stroke | Depends on where the links fold |
+| **Holding position** | Incoming pieces can lift the rollers | Rails carry vertical loads | Links control orientation but can still swing up under load |
+| **Head-on hits** | Can bend the arms or load the gearbox | Can retract if the drive allows it. Side loads can bend the rails | Impacts can bend links or damage pivots |
+| **Building it** | One axle and a gearbox | Rails must stay straight and aligned | Several pivots and links to align |
 
 ## 2.4 Indexers and hoppers
 
-Once a piece is inside the robot, something has to hold it and move it to the scoring mechanism. Sometimes this is just the intake, sometimes a robot needs a dedicated indexer or hopper to manage the pieces.
+A single piece can often stay in the intake until scoring. For larger loads, separate storage from feeding. In 2022, robots could control at most two cargo and often used a short indexer. In 2026, robots could carry as much fuel as they could fit. Many used large hoppers that expanded after the match began.
 
-- **A hopper** stores many pieces. It matters in games where a robot may carry many pieces at once. In 2022, a robot could control at most two cargo, so most robots skipped a hopper entirely and used a short indexer to store the cargo. In 2026, there was no limit on how much fuel a robot could control, so many robots built large hoppers, and some made the hopper expand once the match started. A hopper full of balls jams easily, so 2026 hoppers had agitators and powered elements in their base to help move the balls towards the opening of the indexer, singluating them in the process. A **spindexer** is a floor that spins about a vertical axis and moves balls around to the opening of the indexer or **"feed tower"**. A **rolling floor** is a bed of rollers that pushes balls toward the indexer and ultimately the shooter.
-- **An indexer** moves pieces through the robot one at a time, with rollers or belts. It stops each piece at a known spot, so the robot knows where it is. Then it feeds the piece to the shooter at a steady speed when the robot is ready to score. A shooter is only as consistent as the way its pieces are fed in. Some 2026 robots used a **dye rotor**, named after a paintball loader: a spinning drum at the bottom of a round hopper that catches balls in slots and feeds them, one at a time, up to a turret above its center. It differs from the **spindexer** and **rolling floors** in that instead of moving the game pieces around to the mouth of the indexer, it moved the mouth of the indexer to the game piece.
-- **A handoff** passes a piece from one mechanism to another: from an intake to a shooter, or from a funnel to an end effector. Handoffs are a common source of jams, because the piece has to be in the right place at the right time on both sides. They are also where a [superstructure](/docs/mechanisms/superstructure) has to be careful, since two mechanisms meet there.
+- **A hopper** stores pieces in bulk. Agitators break up jams. A **spindexer** rotates about a vertical axis to sweep balls toward the indexer, sometimes called a **feed tower**. A **rolling floor** uses a bed of rollers to push balls toward the opening.
+- **An indexer** uses belts or rollers to move pieces one at a time. It can stop a piece at a known spot, then feed it to the shooter at a consistent speed. Some 2026 robots used a **dye rotor**, named for a paintball loader. Slots in a rotating drum collect balls around the hopper and feed them up to a turret at the center.
+- **A handoff** passes a piece between mechanisms, such as a funnel and an end effector. Test whether the receiving rollers can grip the piece before the first rollers let go. The [superstructure](/docs/mechanisms/superstructure) has to line up both mechanisms before the transfer.
 
 ## 2.5 Knowing when you have a piece
 
-The robot should typically know whether it holds a game piece, and where. With that knowledge, it can stop the intake by itself, tell the driver (by rumbling the controller or changing LED colors), and move to the next step of the cycle. Some games don't need it. In 2026, robots carried a hopper full of fuel and shot until it was empty, so tracking each ball didn't help. Common sensors:
+A sensor at the holding position can stop the intake, rumble the driver's controller or change the LEDs, and start the next action. A hopper full of fuel might only need an empty signal. Choose a sensor based on what the robot needs to know.
 
 | Sensor | How it works | Notes |
 |:---|:---|:---|
 | **Beam break** | An infrared emitter shines at a receiver. A piece in between breaks the beam | Simple and fast. The piece has to block the beam |
 | **Distance sensor** | Measures the distance to the nearest object with infrared light (time of flight) | Sees a piece without a separate receiver. Can also tell where along the path the piece is |
 | **Limit switch** | A small switch that the piece presses | Cheap, but the piece has to push it, and switches wear |
-| **Motor current** | Roller **stator** current rises when a piece loads the rollers | Needs no extra sensor, but it is noisy and changes with speed and wear. Filter it and wait for it to stay high for a short time |
+| **Motor stator current** | Stator current rises when a piece loads the rollers | No extra sensor. Spin-up and jams can look like a piece. Wait for spin-up to finish and check that the rise lasts |
 
-Use a real sensor where you can. Current detection is a good backup, and it may be the only option for some mechanisms.
+Prefer a sensor that detects the piece directly. Use stator current as a backup when the load change is repeatable.
 
 ## 2.6 Controlling an intake
 
-Intake and indexer rollers are flywheels from the controller's point of view: they spin at a speed, with no gravity load. Most teams run them **open loop**: they command a fixed voltage, with no feedback. Use closed-loop velocity control when the speed has to be consistent, such as for an indexer that feeds a shooter.
+Rollers [tune like flywheels](/docs/mechanisms/control-types). A fixed voltage runs them **open loop**, with no speed correction. Use closed-loop velocity control when feed speed matters, as it does for a shooter.
 
-A stator current limit keeps a jammed roller from overheating its motor. In torque-current mode, the current cap acts like a slip clutch: the rollers push with a set force and stop when a piece jams ([Choosing a Control Mode](/docs/guides/ctre/selection#43-mixed-mode-strategies)).
+A **stator current limit** caps motor torque in either output mode. In [torque-current mode](/docs/guides/ctre/selection#43-mixed-mode-strategies), you can request a gentle squeeze directly. Available torque still depends on supply voltage and speed. A stalled motor can still overheat, so stop or clear a jam promptly.
 
-The deploy mechanism is a pivot or a slide, tuned as an arm or a linear deployment. See [Five Mechanisms to Tune](/docs/mechanisms/control-types). 
-
-- Keep in mind the current your pivot intake will draw when deployed to stay level, and pick a gear ratio that allows your motor to handle that current without overheating in a match.
-
-- Keep in mind the force your linear mechanism will exert to stay deployed, and choose a gear ratio, motor and current limit that allows it to be overcome and back drive safely before it breaks.
+- **Pivot.** Measure the stator current needed to hold the intake down. Choose gearing that keeps the motor cool through repeated cycles.
+- **Slide.** Check whether an impact can push the slide back in. Gearing and friction can lock it in place even with a low stator current limit.

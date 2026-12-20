@@ -3,10 +3,10 @@ title: Relative vs. Global Positioning
 description: Positioning against one or two tags, or tracking the robot's pose on the whole field. How each works, their pros and cons, and when to use which.
 ---
 
-A camera sees a tag. There are two ways to use that measurement:
+Decide what the robot needs to know before choosing how to use a tag.
 
-- **Relative positioning** answers "where is the target, relative to me?" The robot measures the tag and places the target from it. It never needs to know where it is on the field.
-- **Global positioning** answers "where am I on the field?" The robot turns every tag it sees into a field pose, blends it with odometry, and looks up targets in field coordinates.
+- **Relative positioning** answers "Where is the target relative to me?" The robot measures a tag and applies the known offset to the target.
+- **Global positioning** answers "Where am I on the field?" The robot combines mapped tags with odometry and looks up targets in field coordinates.
 
 <RelativeGlobalDiagram />
 
@@ -22,37 +22,37 @@ $$
 
 The first transform is the camera mount, measured once. The second is measured every frame. The third is a constant you choose. There is no field layout and no odometry in this chain.
 
-Simpler relative methods skip the full pose. For example, turn until the tag is centered in the image, then drive until it is a set size. These work for the same reasons and have the same limits.
+For simple aiming, turn until the tag reaches a chosen column in the image, then drive until it reaches a chosen size. Use the image center only if it lines up with the mechanism. This method skips the full pose solve.
 
 **Pros**
 
-- **No field layout needed.** If the target is on the same structure as the tag, the robot measures the thing it cares about directly. A field element that was built a few centimeters off doesn't matter.
-- **Gets more accurate as you get closer.** Error grows with distance squared, so the final approach is the most precise part.
+- **No field layout needed.** If the whole structure shifts, the offset from its tag to the target stays the same. A tag mounted in the wrong place on the structure still causes error.
+- **Improves up close.** A nearby tag covers more pixels, reducing the [range error](/docs/vision/pose-estimation#43-how-far-away-is-the-tag).
 - **Simple.** No estimator, no standard deviations to tune, and fewer ways to go wrong.
 
 **Cons**
 
 - **Only works while that tag is in view.** Up close, the tag can leave the camera's view or be blocked by a game piece, just when precision matters most.
-- **One tag gives a weak orientation.** A single tag's angle is poorly measured, and it has a [second, wrong solution](/docs/vision/pose-estimation#443-the-planar-ambiguity). With a target offset from the tag, an angle error becomes a position error at the target.
-- **No big picture.** The robot can't plan a path from across the field, aim at targets without tags, or keep going when the tag disappears.
+- **One tag gives a weak orientation.** Two [different angles](/docs/vision/pose-estimation#443-the-planar-ambiguity) can fit the corners almost equally well. An angle error moves the target farther sideways as its offset from the tag grows.
+- **Limited reach.** This measurement alone can't guide a path across the field or locate a distant goal with no known offset from the tag.
 - **Jumps between tags.** Switching from one tag to another changes the reference, and the target can jump.
 
 ## 2.2 Global positioning
 
-The robot keeps its pose in field coordinates, using a pose estimator that blends odometry and vision (see [§1.4](/docs/vision/localization#14-fusing-odometry-and-vision)). Each vision measurement uses the **field layout**: a file that lists the 3D pose of every tag on the field. With the layout, tag corners become known points in field coordinates, and a solve gives the camera's pose on the field directly.
+A [pose estimator](/docs/vision/localization#14-fusing-odometry-and-vision) combines odometry and vision in field coordinates. The **field layout** lists the 3D pose of each tag. Use it to find the field coordinates of the visible corners, then solve for the camera's field pose.
 
-WPILib ships each season's layout as `AprilTagFieldLayout` (for example `AprilTagFields.kDefaultField`). For 2025 and 2026 there are two layouts, one for welded fields and one for AndyMark fields, because the two field builds put tags in slightly different places. Use the one that matches the field you play on.
+[Choose the layout for your field](/docs/vision/apriltags#34-tags-on-the-frc-field). The welded and AndyMark fields place some tags differently.
 
 **Pros**
 
-- **Any tag helps.** Every tag in view adds information, and [solving over several tags](/docs/vision/pose-estimation#45-many-tags-one-solve) at once is far more accurate than one.
+- **Any mapped tag can help.** [Solving several well-spaced tags together](/docs/vision/pose-estimation#45-many-tags-one-solve) usually gives a better heading estimate.
 - **Odometry fills the gaps.** When no tag is in view, the pose keeps updating from odometry until vision returns.
 - **One pose for everything.** Path following, auto-aim, auto-align, and logging all use the same pose. Targets without tags (a spot on the floor, a goal far away) are just field coordinates.
 
 **Cons**
 
 - **Depends on the layout matching the real field.** If a tag is a few centimeters off from where the layout says, every measurement from it is biased. The next section shows how much.
-- **Camera mount errors bias everything.** A camera mounted 1° off from where the code says rotates every measurement (see [§5.5](/docs/vision/calibration#55-extrinsics-where-the-camera-is-on-the-robot)).
+- **Camera mount errors affect both approaches.** A wrong [mount angle](/docs/vision/calibration#55-extrinsics-where-the-camera-is-on-the-robot) can bias every measurement.
 - **More to tune.** Standard deviations, outlier rejection, and latency compensation all have to be right.
 - **A bad measurement pulls the whole pose.** One wrong solve fed into the estimator affects every system that uses the pose, so filtering matters.
 
@@ -65,26 +65,26 @@ Real fields are assembled at each event, and a tag can be a few centimeters from
 
 <RelativeVsGlobal />
 
-The zoomed view marks two points:
+The zoomed view marks both reference points.
 
 - **The true scoring point** is 0.5 m out from where the target tag really is. This is where the robot should go.
 - **The layout scoring point** is 0.5 m out from where the field layout says the tag is. A robot that knew its field pose perfectly would go here, because it looks the target up in the layout. With a 3 cm shift, this point is 3 cm to the side.
 
-At the defaults (3 m away, target tag shifted 3 cm, 0.5 px corner noise):
+**Bias** is the distance from the average estimate to the true scoring point. **Spread** is the root-mean-square (RMS) distance of the estimates from their own average. At the defaults, the camera is 3 m away, the tag has shifted 3 cm, and corner noise is 0.5 px.
 
 | | Bias | Spread (RMS) |
 |:---|:---|:---|
 | **Relative** | about 2 cm | about 7 cm |
 | **Global** | about 10 cm | under 1 cm |
 
-**Relative is not affected by the shift.** Its small bias comes from the single-tag angle error, not the layout. Its spread is larger, because one tag's orientation is weak and the scoring point is 0.5 m from the tag.
+**Relative follows the shifted tag.** Its small bias and larger spread come from estimating one tag's angle and projecting the scoring point 0.5 m from it.
 
-**Global is precise but wrong.** Two tags and a known heading make the solve very steady. But the solver trusts the layout, so it is steadily wrong. It lands at neither marked point, because the layout error enters twice:
+**Global gives a tight group 10 cm off target.** Two tags and the exact gyro heading reduce spread. The layout error affects two steps.
 
 1. **The target comes from the layout.** That alone would put the robot at the layout scoring point, 3 cm to the side.
-2. **The robot's own pose is off too.** The two tags disagree with the layout, and the solver finds the pose that fits them best. A multi-tag solve uses the distance between tags like a ruler. The target tag moved 3 cm relative to the other tag, so the ruler is off by about 4%, and so is the range: roughly 10 cm at this distance.
+2. **The robot's own pose shifts.** The solver uses the gap between tags like a ruler. The real sideways gap is 77 cm instead of the expected 80 cm. To explain the smaller apparent gap, the solver puts the camera about 10 cm too far away.
 
-Here the sideways part of the pose error cancels the 3 cm sideways error from the lookup, and the range error is left. The bias ends up **larger than the shift itself**.
+Here the two sideways errors nearly cancel, leaving the range error. The bias ends up **larger than the shift itself**.
 
 Things to try:
 
@@ -94,11 +94,11 @@ Things to try:
 
 ## 2.4 Hybrids
 
-Most teams don't pick just one:
+You can combine the two approaches.
 
 - **Global everywhere, relative for the last meter.** Drive with the global pose, then switch to a relative measurement of the target tag for final alignment.
 - **Global with local trust.** Near a scoring location, give the tags on that structure more weight (smaller standard deviations) than distant tags.
-- **Relative with a gyro.** Use the gyro heading instead of the tag's angle in a relative measurement. This removes most of the single-tag noise, but a twisted tag now causes a heading error again.
+- **Relative with a gyro.** If you know the target's expected field heading, combine it with gyro heading to estimate the target angle. This reduces single-tag noise. It also brings back sensitivity to an unexpected twist in the structure.
 
 ## 2.5 Choosing an approach
 
@@ -106,9 +106,9 @@ Most teams don't pick just one:
 |:---|:---|:---|
 | Autonomous paths across the field | Global | Needs a field pose, and odometry covers gaps between tags |
 | Aiming at a target with no tag on it | Global | The target only exists as field coordinates |
-| Final alignment to a structure with its own tag | Relative, or global with local trust | Removes layout errors where precision matters most |
+| Final alignment to a structure with its own tag | Relative, or global with local trust | Relative cancels a shared shift. Weighting nearby tags can reduce the effect of distant layout errors. |
 | Field layout doubtful (practice field, damaged field) | Relative | Doesn't depend on the layout |
-| Many tags in view at once | Global | Multi-tag solves are accurate and have no ambiguity |
+| Many tags in view at once | Global | Well-spaced tags improve precision and reduce ambiguity. |
 | Only one distant tag in view | Global, with a large standard deviation, or ignore it | A single far tag is noisy and ambiguous |
 
 Next, [AprilTags](/docs/vision/apriltags) explains what the camera is actually looking at.

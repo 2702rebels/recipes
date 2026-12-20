@@ -7,56 +7,55 @@ const SECTIONS: { title: string; href: string; description: string; icon: ReactN
   {
     title: "Software Practices",
     href: "/docs/practices/software",
-    description: "How we approach robot software: keep it simple, learn from others, standardize.",
+    description: "Start small, test on the field, and learn from other teams' code.",
     icon: <BookOpen className="size-5" />,
   },
   {
     title: "CTRE Control Modes",
     href: "/docs/guides/ctre",
-    description: "Closed-loop tuning for every common mechanism, in Volts and Amps, with interactive explorers.",
+    description: "Tune a Kraken X60 or X44 in volts or stator amps.",
     icon: <Gauge className="size-5" />,
   },
   {
     title: "Robot Mechanisms",
     href: "/docs/mechanisms",
-    description: "How a robot breaks down into subsystems, the superstructure, and the five mechanism types to tune.",
+    description: "Follow a game piece from pickup to scoring and see how the subsystems work together.",
     icon: <Cog className="size-5" />,
   },
   {
     title: "Homing and Zeroing",
     href: "/docs/homing",
-    description:
-      "How a robot finds where its mechanisms are at power-up: hard stops, encoders, sensors, and two-encoder turrets.",
+    description: "Find a mechanism's starting position with stops, sensors, or encoders.",
     icon: <Crosshair className="size-5" />,
   },
   {
     title: "Vision",
     href: "/docs/vision",
-    description: "How a robot finds itself on the field with a camera: AprilTags, PnP solving, and calibration.",
+    description: "Use AprilTags and a calibrated camera to estimate the robot's pose.",
     icon: <Camera className="size-5" />,
   },
   {
     title: "Object Detection",
     href: "/docs/object-detection",
-    description: "Finding game pieces with a camera: the detection pipeline, color thresholds, and neural networks.",
+    description: "Find game pieces with color thresholds or a trained detector.",
     icon: <ScanSearch className="size-5" />,
   },
   {
     title: "Localization",
     href: "/docs/localization",
-    description: "How a robot tracks its pose: odometry, Kalman filters, WPILib's pose estimators, and factor graphs.",
+    description: "Combine wheel, gyro, and vision measurements to track position and heading.",
     icon: <LocateFixed className="size-5" />,
   },
   {
     title: "Swerve Drive",
     href: "/docs/swerve-drive",
-    description: "How a swerve drivetrain works: its parts, the kinematics, module control, and gearing and traction.",
+    description: "Turn a driver command into four wheel speeds and angles, then tune the drivetrain.",
     icon: <Move className="size-5" />,
   },
   {
     title: "Training",
     href: "/docs/training",
-    description: "Guided material for new members. Work in progress.",
+    description: "Try three exercises in your browser. No robot required.",
     icon: <GraduationCap className="size-5" />,
   },
 ];
@@ -70,8 +69,8 @@ export default function HomePage() {
         </span>
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Recipes for FRC</h1>
         <p className="max-w-2xl text-lg text-fd-muted-foreground">
-          Best practices, tuning guides, and training material from Team 2702. Written for our own members, shared for
-          everyone.
+          Learn how Team 2702 programs and tunes an FRC robot. Try the simulators in your browser or print a tuning
+          procedure to take to practice.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link

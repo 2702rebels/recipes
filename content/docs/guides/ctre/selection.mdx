@@ -3,79 +3,58 @@ title: Choosing a Control Mode
 description: When to use voltage and when to use torque-current, mechanism by mechanism.
 ---
 
-This section brings together how to choose a control family for each mechanism: first the short answer, then the reasoning.
-
 ## 4.1 Quick Recommendations
 
-**If you have Phoenix Pro,** torque-current control is a good default for most mechanisms. The loop behaves the same at every speed because back-EMF is taken out of it, output current is capped explicitly, and force can be controlled directly. The table gives the torque-current choice for each mechanism and when voltage mode is still reasonable, or better.
+Team 2702 usually starts with **torque-current** on a Phoenix Pro device. Choose **voltage** if you don't have Pro or already have a good voltage tune. Both modes can use field-oriented control (FOC) on a licensed device. The difference is whether you ask for volts or torque-producing stator amps.
 
-| Mechanism | Recommended Default | Voltage is Acceptable / Preferred When... |
+| Mechanism | Our starting point with Pro | When to use voltage |
 |:---|:---|:---|
-| Flywheel | FOC (`VelocityTorqueCurrentFOC`) | Slow rollers (intakes, indexers) where speed-dependence doesn't matter, or when SysId's convenience is worth more than the small performance gain. |
-| Turret | FOC (`MotionMagicExpoTorqueCurrentFOC`) | Turrets that only point at a few preset angles, or teams whose tools work in volts (SysId gains entered straight into the slot). |
-| Arm | FOC (`MotionMagicExpoTorqueCurrentFOC`) | Simple single-joint arms where SysId plus voltage mode is good enough and the team knows voltage mode well. |
-| Elevator | FOC (`MotionMagicExpoTorqueCurrentFOC`) | Light, low-stakes lifts (e.g., a small secondary stage) that are rigid, settle quickly, and tune fast with SysId. |
-| Linear Deployment | FOC (`MotionMagicExpoTorqueCurrentFOC` to move, `TorqueCurrentFOC` to hold with force) | Position-only deployments with short travel (under ~4 inches or ~30°). Force-control deployments (climbers, hooks) should use torque-current. |
-| Swerve | FOC for drive (`DriveMotorClosedLoopOutput = TorqueCurrentFOC`) | Steer: voltage is simpler, because back-EMF damps the loop and kD can stay small. Drive: voltage is widely used and proven, and it is the choice without Phoenix Pro. |
-
-**The question for each mechanism:** does it gain from controlling torque directly, or is voltage good enough? Torque-current is worth it when any of these apply:
-
-- The mechanism runs near top speed, where speed-dependent behavior hurts in voltage mode.
-- Force or torque is what you actually want to control.
-- You want output current capped explicitly, independent of the gains.
-- The mechanism has high inertia and you want predictable acceleration.
-
-Voltage is the better choice when SysId, WPILib's feedforward classes, or the team's experience make it the easier path to a result that is already good enough.
+| Flywheel | `VelocityTorqueCurrentFOC` for a shooter | You can already recover between shots, or the roller only needs to run at roughly the right speed. |
+| Turret | `MotionMagicExpoTorqueCurrentFOC` for continuous tracking | You only aim at a few presets and the turret settles quickly. |
+| Arm | `MotionMagicExpoTorqueCurrentFOC` for the main scoring arm | You have a simple wrist or hood with good SysId results. |
+| Elevator | `MotionMagicExpoTorqueCurrentFOC` for the main lift | A light, rigid lift already tracks its profile in volts. |
+| Linear deployment | `MotionMagicExpoTorqueCurrentFOC` to move, `TorqueCurrentFOC` to pull after contact | A short move only needs position control. |
+| Swerve | Torque-current for drive, voltage for steer | Voltage works for both. Back-EMF helps damp the steering loop. |
 
 ## 4.2 Detailed Selection Criteria
 
-### Pick Torque-Current FOC When (the default with Phoenix Pro):
+### Pick Torque-Current FOC When (the default with Phoenix Pro)
 
-- **You have Phoenix Pro.** Torque-current is the more capable tool. Without a specific reason to use voltage, start there.
-- **Force or torque is what you want to control.** Climbers, force-controlled grippers, and traction-controlled drives are torque-mode jobs by nature.
-- **You want the loop to behave the same at every speed.** In voltage mode, part of every correction goes to fighting back-EMF, so the loop feels different at 10% and 90% of top speed. Torque mode commands current directly, so a given error gives the same torque at any speed, as long as there is voltage headroom ([§3.0.1](/docs/guides/ctre/torque-current#301-why-torque-control-is-different)).
-- **You want predictable acceleration.** Below the voltage limit, acceleration is simply $G k_t I / J$ (with $J$ the mechanism inertia), whatever the speed.
-- **You want current limiting to act like a slip clutch.** Past `PeakForwardTorqueCurrent`, torque-current requests just clip the torque. That is gentle on mechanisms that sometimes jam (intakes, climbers catching the chain). Voltage mode gets similar protection from the stator limit. Torque mode simply makes the cap explicit, in the same units as the request.
-- **Several motors should share the load evenly.** A `Follower` copies the leader's output. With a voltage leader, followers match its duty cycle, and small differences in resistance, temperature, or preload then give unequal currents. With a torque-current leader, followers copy the current, so every motor makes the same torque. There is no separate setting for this. It follows from the leader's output family.
+**You want a predictable pull or grip.** For one motor with torque constant $k_t$, an ideal gearbox with reduction $G$, and a drum of radius $r$, a stator current $I_q$ produces a line force $F = G k_t I_q/r$. Measure the result on the robot. Friction and changing leverage affect the force at the hook.
 
-### Pick Voltage When:
+**You want predictable acceleration.** At a fixed load, the same stator current gives about the same acceleration while the motor has enough voltage. Check the log first.
 
-- **You don't have Phoenix Pro.** For many teams this settles it. Voltage control on Phoenix 6 is good, and championship-level results are achievable with it.
-- **The mechanism is simple and SysId works.** For a basic single-joint arm, a hood, or a wrist, voltage mode plus SysId is a proven workflow that tunes quickly and gives good results. Torque-current's small gains may not be worth characterizing by hand.
-- **You want to use WPILib's feedforward classes.** `SimpleMotorFeedforward`, `ArmFeedforward`, and `ElevatorFeedforward` work in volts, and their gains map directly onto voltage-mode slot gains. There are no equivalent classes for current, so with torque-current you calculate feedforwards yourself.
-- **Intuition matters more than peak performance.** Most FRC teams think about motor effort in volts ("the arm needs about 4 V to hold horizontal"). That makes voltage mode easier to debug, to hand over between students, and to reason about under competition pressure.
-- **The mechanism rarely runs near top speed.** Then back-EMF barely affects the loop, and torque mode has little to fix.
-- **The mechanism has short travel.** A 4-inch climber deployment is almost entirely acceleration and deceleration, so torque mode's better behavior at speed never shows up.
+| Observation | What to try |
+|:---|:---|
+| Speed falls short while motor voltage is near supply voltage | Check battery sag, gearing, and the requested speed. [Both modes run out of voltage](/docs/guides/ctre/torque-current#314-torque-vs-voltage-for-flywheels). |
+| Acceleration falls short at the stator or supply current limit | Slow the profile or revisit the mechanical load. More kP can't raise a current limit. |
+| You want a predictable torque for each command | Use torque-current. While the drive can supply the requested stator current, the motor produces about $k_t I_q$ of torque. |
+| The mechanism overshoots in torque-current mode | [Tune kP and kD together](/docs/guides/ctre/torque-current#torque-mode-has-no-built-in-damping). Voltage mode also gives you damping from back-EMF. |
 
-### Don't Switch an Already-Tuned Mechanism When:
+**Do several motors share the same load?** A Phoenix 6 [`Follower`](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/controls/Follower.html) copies the leader's output type and value. With a voltage leader it matches motor voltage. Differences in winding resistance can then give the motors different stator currents. With a torque-current leader it matches torque current, which helps identical motors share the load. Each motor still has its own limits. Keep the leader's matching status signal enabled at 20 Hz or faster.
 
-- **It already works well in voltage mode.** Switching means re-tuning from scratch.
-- **You're short on time.** Torque mode means re-deriving every gain in Amps, largely by hand, and re-testing disturbance behavior. Mid-season is not the time.
-- **The team knows voltage mode.** Mentors' and students' sense of "what kV does" is in Volts. Relearning it all in Amps may cost more than the performance is worth.
+### Pick Voltage When
+
+**You don't have Pro or already use voltage-based tools.** SysId and WPILib's `SimpleMotorFeedforward`, `ArmFeedforward`, and `ElevatorFeedforward` work in volts. Check the input units before copying a gain. For example, multiply a velocity gain in V/(rad/s) by $2\pi$ to get V/(rotation/s) for the same shaft.
+
+### Don't Switch an Already-Tuned Mechanism When
+
+**It meets its targets or you have little time to retest.** Changing families means retuning feedback and checking the mechanism under load. Before a match, compare the expected improvement with the time needed to repeat those checks.
 
 ## 4.3 Mixed-Mode Strategies
 
-You don't have to choose one family for the whole robot. Choose per mechanism. With Phoenix Pro, a typical robot might use:
+Choose the output separately for each motor. You can also change requests as a mechanism moves through its cycle.
 
-- **Swerve drive motors:** torque-current. It is the easier one to tune: only kS and kP matter, since kV is close to zero and kD is rarely needed. The slip current then caps wheel torque directly, in the same Amps as the request. Voltage is widely used and works well too.
-- **Swerve steering:** voltage. Back-EMF damps the loop, so it settles with kP and little or no kD. Torque-current also works, but with no built-in damping it needs kP and kD tuned together ([§3.0.3](/docs/guides/ctre/torque-current#torque-mode-has-no-built-in-damping)).
-
-[Swerve Tuning](/docs/guides/swerve) has the team's procedure for both.
-- **Shooter flywheels:** torque-current. The clearest win: consistent recovery at high speed.
-- **Turret:** torque-current for continuous vision tracking. Voltage is enough if it only points at a few preset angles.
-- **Arm:** torque-current for the main scoring arm. Voltage is fine for simple wrists and hoods.
-- **Elevator:** torque-current for the main lift. Voltage is fine for low-stakes secondary stages.
-- **Climber:** torque-current for the pulling phase (force control). The positioning phase can use either, but staying in torque-current keeps the state machine simple.
-- **Intakes / indexers:** torque-current if you care about not stalling on game pieces. Voltage is enough if it just has to "spin until full". The current cap acting as a clutch is useful here.
-
-Phoenix 6 supports any mix. The only rule is that each request uses a single family.
+- **Swerve.** Torque-current lets us tune drive kS and kP in stator amps and set the stator limit just below wheel slip. We use volts for steering because back-EMF helps damp the position loop. See [Swerve Tuning](/docs/guides/swerve) for both procedures.
+- **Climber.** Move the hook to a position, confirm engagement, then [switch to a torque-current hold](/docs/guides/ctre/torque-current#352-hybrid-positionforce-control). Use separate gain slots if you switch between closed-loop voltage and torque-current requests.
+- **Intake.** Use voltage to spin a roller or torque-current to apply a gentle squeeze. A stator limit bounds torque during a jam in either mode. Detect the jam and stop or reverse the roller before it overheats.
 
 ## 4.4 Common Migration Pitfalls
 
-When moving a mechanism from voltage to torque-current:
+When moving a mechanism from voltage to torque-current, work through these checks.
 
-1. **Every gain must be re-derived.** kP, kI, kD, kS, kV, kA, and kG all change units. SysId still works in torque mode, but its kV is nearly meaningless there ([§3.0.4](/docs/guides/ctre/torque-current#304-sysid-and-torque-current-what-actually-transfers)). The reliable path is to compute kG and kA from physics (motor $k_t$, gear ratio, mass, geometry) and measure kS with a slow current ramp. Plan on a solid session per mechanism.
-2. **Set the torque-current limits.** Stator (120 A) and supply (70 A) limits are on by default and apply in both families, but torque requests are also capped by `TorqueCurrentConfigs.PeakForwardTorqueCurrent` / `PeakReverseTorqueCurrent`, which default to ±800 A. Set them to what the mechanism should really be allowed, especially on anything that can stall.
-3. **Motion Magic Expo configs stay in Volts.** `MotionMagicExpo_kV` and `MotionMagicExpo_kA` do not change units with the request family, unlike slot kV/kA ([§1.4.1](/docs/guides/ctre/motion-magic-expo#141-motion-magic-expo-in-detail)).
-4. **WPILib's feedforward classes don't apply.** `ArmFeedforward`, `ElevatorFeedforward`, and `SimpleMotorFeedforward` work in volts. Compute current feedforwards from physics yourself, using the formulas on the [torque-current page](/docs/guides/ctre/torque-current).
-5. **Logging changes.** Plot `TorqueCurrent` (the quantity being controlled) where you used to plot `MotorVoltage`. Keep `ClosedLoopReference` and `ClosedLoopError`, which are just as useful.
+1. **Recalculate the slot gains.** Compute kG and kA from the load, gearing, and motor constants. Measure kS with a slow ramp in stator amps. Tune kV for drag. See [what transfers from SysId](/docs/guides/ctre/torque-current#304-sysid-and-torque-current-what-actually-transfers).
+2. **Check all three limits.** The [Phoenix 6 defaults](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/configs/CurrentLimitsConfigs.html) enable both a 120 A stator limit and a 70 A supply limit. After 1 s of active supply limiting, the supply limit drops to 40 A. Torque-current requests also have [forward and reverse caps](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/configs/TorqueCurrentConfigs.html) of +800 A and −800 A by default. Set limits for your mechanism.
+3. **Keep the Expo settings in volts.** [`MotionMagicExpo_kV` and `MotionMagicExpo_kA`](/docs/guides/ctre/motion-magic-expo#141-motion-magic-expo-in-detail) shape the profile. The slot kV and kA now use stator amps.
+4. **Check extra feedforward.** If your code adds a voltage through the request's `FeedForward` field, recompute that term in stator amps. Avoid counting the same term in both the request and the slot.
+5. **Log the change.** Plot `TorqueCurrent`, `MotorVoltage`, and `SupplyVoltage` alongside `ClosedLoopReference` and `ClosedLoopError`. Repeat a move with the same load and compare settling time, overshoot, and peak stator and supply currents.

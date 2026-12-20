@@ -297,7 +297,7 @@ const CandidateChart = ({
           strokeWidth={4}
           paintOrder="stroke"
           className="text-[11px]">
-          {`Accept below ¼ tooth (${fmt(ACCEPT * toothDeg, 2)}°)`}
+          {`Accept at most ¼ tooth (${fmt(ACCEPT * toothDeg, 2)}°)`}
         </text>
         <text
           x={sx(truth) + (truth > travel * 0.6 ? -4 : 4)}
@@ -471,9 +471,10 @@ export const CrtTurret = () => {
         inverted in its config to count up as the turret turns positive (counterclockwise). Both read 0 with the turret
         at 0°. The chart has one stem for each turret angle in the travel that fits encoder A, {a} teeth (
         {fmt(a * toothDeg, 3)}°) apart. Its height is how far encoder B misses the reading that angle predicts, in teeth
-        of the turret gear. The right candidate misses only by the disagreement. Every wrong one misses by at least a
-        whole tooth, less the disagreement. A filled dot is accepted, a hollow one refused. The disagreement is added to
-        encoder B only, and stands for any mix of backlash, offset error, and turret motion between the two reads.
+        of the turret gear. If travel is shorter than the unique range, the other candidates miss by at least one tooth
+        minus the disagreement. At or beyond that range, two angles can give identical readings. A filled dot marks a
+        unique accepted match. The model adds the disagreement to encoder B to represent backlash, offset error, or
+        motion between readings.
       </p>
     </Widget>
   );

@@ -45,13 +45,14 @@ export const ExpoExplorer = () => {
     const trapV = (t: number) => Math.min(trapAccel * t, trapCruise);
     const trapA = (t: number) => (trapAccel * t < trapCruise ? trapAccel : 0);
 
-    // Where the trapezoid asks for a speed above the full-voltage curve, the motor cannot follow.
+    // Voltage demand peaks just before cruise. Acceleration can exceed the limit even below the speed curve.
+    const peakTrapVoltage = expoKV * trapCruise + expoKA * trapAccel;
     const over = ts.filter((t) => trapV(t) > envelope(t) + 1e-9);
     const band: PlotBand[] =
       over.length > 1
         ? [
             {
-              label: "Trapezoid asks for more than the motor can give",
+              label: "Requested speed exceeds the full-voltage curve",
               color: "var(--color-plot-danger)",
               polygon: [
                 ...over.map((t): [number, number] => [t * 1000, trapV(t)]),
@@ -70,9 +71,10 @@ export const ExpoExplorer = () => {
       tau,
       tEnd,
       band,
-      firstOver: over[0],
+      peakTrapVoltage,
+      topSpeed: trapCruise,
       trapReachesCruise: trapCruise / trapAccel,
-      expoReaches95: Number.isFinite(cap) ? -tau * Math.log(1 - (0.95 * cap) / vMax) : 3 * tau,
+      expoReaches95: -tau * Math.log1p((-0.95 * trapCruise) / vMax),
       velocity: [
         { label: "Motion Magic Expo", color: "var(--color-plot-1)", points: ms(expoV) },
         { label: "Trapezoid", color: "var(--color-plot-2)", points: ms(trapV) },
@@ -163,9 +165,9 @@ export const ExpoExplorer = () => {
           unit="ms"
         />
         <Readout
-          label="Top speed"
-          value={fmt(model.vMax)}
-          unit={`rot/s (${fmt(model.vMax * 60)} RPM)`}
+          label="Profile top speed"
+          value={fmt(model.topSpeed)}
+          unit={`rot/s (${fmt(model.topSpeed * 60)} RPM)`}
         />
         <Readout
           label="Starting acceleration"
@@ -215,24 +217,25 @@ export const ExpoExplorer = () => {
           onChange={setTrapAccel}
         />
         <p className="text-sm text-fd-muted-foreground">
-          {model.firstOver !== undefined ? (
+          Just before cruise, the trapezoid needs{" "}
+          <strong className="text-fd-foreground">{fmt(model.peakTrapVoltage, 4)} V</strong> for speed and acceleration.
+          {model.peakTrapVoltage > supply ? (
             <>
-              From about <strong className="text-fd-foreground">{fmt(model.firstOver * 1000)} ms</strong> the trapezoid
-              asks for more speed than the motor can reach even at full voltage. The mechanism falls behind and the PID
-              has to absorb the error.
+              {" "}
+              That exceeds the {supply.toFixed(1)} V supply. Lower the acceleration or cruise speed. The shaded region
+              only marks speeds above the full-voltage curve. The motor can run out of voltage sooner.
             </>
           ) : (
             <>
-              The trapezoid stays within what the motor can deliver, but it reaches cruise at{" "}
-              <strong className="text-fd-foreground">{fmt(model.trapReachesCruise * 1000)} ms</strong>, against{" "}
-              {fmt(model.expoReaches95 * 1000)} ms for Expo to reach 95% of its top speed.
+              {" "}
+              That fits within the {supply.toFixed(1)} V supply in this model. The trapezoid reaches cruise in{" "}
+              <strong className="text-fd-foreground">{fmt(model.trapReachesCruise * 1000)} ms</strong>.
             </>
           )}
         </p>
         <p className="text-xs text-fd-muted-foreground">
-          Assumes no friction, gravity, or current limits, and ignores the motor&apos;s own rotor inertia. Stator and
-          torque-current limits cap acceleration further. The Expo configs are always in Volts, whatever request type
-          you use.{" "}
+          This model ignores friction, gravity, rotor inertia, and stator and supply current limits. Expo gains use
+          volts in both output modes.{" "}
           <button
             type="button"
             onClick={loadExample}

@@ -1,16 +1,15 @@
 ---
 title: Speed, Acceleration, and Traction
-description: How the drive gear ratio, wheel size, robot weight, tread grip, and current limits set a swerve robot's top speed, its acceleration, and the current at which its wheels slip.
+description: Estimate top speed, starting acceleration, and the stator current at wheel slip. Compare drive ratios over a typical sprint.
 ---
 
-A swerve robot's speed comes down to three limits: how fast the motors can spin, how much current they get, and how hard the treads grip the carpet. This page works out each one and shows how the drive gear ratio trades between them. In short:
+Pick a drive ratio for the distances your robot travels. A higher reduction gives more wheel torque per stator amp. A lower reduction lets the wheel spin faster. Three limits decide how much of each you can use.
 
-1. **Free speed** is the motor's free speed, divided by the gear ratio, times the wheel radius. A real robot reaches less.
-2. **Acceleration can't beat traction.** It tops out at about $\mu g$, around 10 m/s², however strong the motors.
-3. **The slip current** is the **stator** current at which the treads break loose. Set the drive stator current limit at or a little below it.
-4. **Pick the gear ratio for the distances you drive.** A faster ratio wins long sprints and loses short ones.
+1. **Free speed** sets an ideal top speed at 12 V.
+2. **Available stator current** limits motor torque. As wheel speed rises, back-EMF leaves less voltage to drive that current.
+3. **Traction** limits how much torque reaches the carpet. Estimate the stator current at which the treads slip, then measure it on your robot.
 
-The worked example on this page: a Kraken X60 (FOC) per module, a 6.75:1 drive ratio, 4 in wheels, a 65 kg robot with bumpers and battery, and a tread friction coefficient of 1.1. Motor numbers come from the [Motor Constants](/docs/guides/ctre/motor-constants) page.
+The worked example uses a Kraken X60 (FOC) per module, a 6.75:1 drive ratio, 4 in wheels, a 65 kg robot with bumpers and battery, and a tread friction coefficient of 1.1. Motor numbers come from the [Motor Constants](/docs/guides/ctre/motor-constants) page.
 
 ## 5.1 Free speed
 
@@ -27,7 +26,7 @@ Where:
 
 For the worked example, $v_{\text{free}} = 607 / 6.75 \times 0.0508 = 4.57$ m/s with FOC, or 4.73 m/s with trapezoidal commutation.
 
-A real robot doesn't reach the free speed. Friction in the gears and treads, and the battery's voltage dropping under load, take some away. A rough rule is 80 to 90% of the free speed. Measure your own robot's top speed and use that for path planning. CTRE's swerve API calls the speed at 12 V `SpeedAt12Volts` and uses it for open-loop driving.
+Friction and battery voltage sag reduce the speed under load. Treat 80 to 90% of free speed as a rough planning estimate. Measure the real top speed before setting path limits. In CTRE's [module constants](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/swerve/SwerveModuleConstants.html), `SpeedAt12Volts` converts a requested speed to open-loop output. It doesn't set a closed-loop speed limit.
 
 ## 5.2 The traction limit
 
@@ -42,11 +41,11 @@ Where:
 - $m$ is the robot's mass in kg
 - $g$ is 9.81 m/s²
 
-The mass cancels. A heavier robot pushes harder, but it also has more to move. With $\mu = 1.1$, the most any robot can accelerate is 10.8 m/s². More motors, more current, or a lower gear can't beat it. They only spin the wheels.
+The mass cancels. A heavier robot pushes harder, but it also has more to move. With $\mu = 1.1$, this model caps acceleration at 10.8 m/s². Once the wheels slip, extra motor torque goes into wheelspin.
 
-This is why a swerve robot doesn't push harder than a tank robot of the same weight and tread. Both are limited by $\mu m g$. For the worked example that is $1.1 \times 65 \times 9.81 = 701$ N.
+A tank drive and a swerve drive of equal weight and grip have the same straight-line traction limit, $\mu m g$. For the worked example that is $1.1 \times 65 \times 9.81 = 701$ N.
 
-**How heavy?** In 2026, the robot can weigh up to 115 lb (52.2 kg) without bumpers and battery, and up to 135 lb (61.2 kg) with bumpers (game manual rules R103 and R408). The battery adds about 6 kg on top of that. So most competition robots weigh 55 to 67 kg on the carpet.
+**Which mass goes into the formula?** Weigh the robot as it drives, including the battery and bumpers. The [2026 game manual](https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm) sets inspection limits of 115 lb (52.2 kg) without bumpers and 135 lb (61.2 kg) with them (R103 and R408). Both exclude the battery, which adds roughly 6 kg on the carpet.
 
 ## 5.3 Slip current
 
@@ -55,15 +54,13 @@ The **slip current** is the drive motor's **stator** current at which the wheels
 1. **Force per wheel.** Each wheel carries a quarter of the weight, so it can push with $F = \mu m g / 4$. For the worked example, $701 / 4 = 175$ N.
 2. **Torque at the wheel.** $\tau_{\text{wheel}} = F \cdot r = 175 \times 0.0508 = 8.91$ N·m.
 3. **Torque at the motor.** The gears multiply torque by $G$, so the motor needs $\tau_{\text{wheel}} / G = 8.91 / 6.75 = 1.32$ N·m.
-4. **Current.** Torque is the torque constant times the stator current, $\tau = k_t I$. For the X60 with FOC, $k_t = 0.0194$ N·m/A, so $I = 1.32 / 0.0194 = 68$ A.
-
-All together:
+4. **Stator current.** Torque is the torque constant times the stator current, $\tau = k_t I$. For the X60 with FOC, $k_t = 0.0194$ N·m/A, so $I = 1.32 / 0.0194 = 68$ A.
 
 $$
 I_{\text{slip}} = \frac{\mu m g \, r}{4 \, G \, k_t}
 $$
 
-Set the drive's **stator** current limit at or a little below the slip current. In CTRE's swerve API that is `kSlipCurrent` (`SlipCurrent` in `SwerveModuleConstants`). It becomes the drive motors' `StatorCurrentLimit` and, in torque-current mode, their `PeakForwardTorqueCurrent` / `PeakReverseTorqueCurrent`. A limit above the slip current spins the wheels when the robot accelerates or pushes. Spinning tread grips less than tread that isn't slipping, wears faster, and throws off odometry.
+Set the drive **stator current limit** at or just below the measured slip current. In CTRE's `SwerveModuleConstants`, `SlipCurrent` sets `StatorCurrentLimit` and the forward and reverse torque-current caps. A higher limit can allow wheelspin, which wears the tread and throws off odometry.
 
 The formula is a starting point. It assumes the weight is shared equally, but a robot that accelerates hard shifts weight onto its back wheels. Real $\mu$ also varies with the carpet and tread wear. Measure the real slip current with the wall test in [Swerve Tuning §5.4](/docs/guides/swerve#54-slip-current).
 
@@ -75,47 +72,47 @@ $$
 a = \frac{4 \, k_t \, I_{\text{limit}} \, G}{r \, m}
 $$
 
-up to the traction limit $\mu g$. A higher $G$ (a slower ratio) gives more acceleration from the same current, but a lower top speed. A lower $G$ gives the reverse.
+up to the traction limit $\mu g$. A higher $G$ (a slower ratio) gives more acceleration from the same stator current, but a lower top speed. A lower $G$ gives the reverse.
 
 For the worked example with a 60 A stator limit, from a standing start:
 
 | Drive ratio | Free speed (m/s) | Slip current, stator (A) | Starting acceleration (m/s²) | Time for 2 m (s) | Time for 5 m (s) | Time for 8 m (s) |
 |:---|:---|:---|:---|:---|:---|:---|
-| 4.71:1 | 6.55 | 98 | 6.6 | 0.78 | 1.26 | 1.72 |
-| 5.50:1 | 5.61 | 84 | 7.8 | 0.72 | 1.26 | 1.79 |
-| 6.12:1 | 5.04 | 75 | 8.6 | 0.69 | 1.29 | 1.88 |
-| 6.75:1 | 4.57 | 68 | 9.5 | 0.68 | 1.34 | 1.99 |
-| 8.14:1 | 3.79 | 56 | 10.8 (traction) | 0.71 | 1.50 | 2.29 |
+| 4.71:1 | 6.55 | 97.5 | 6.6 | 0.78 | 1.26 | 1.72 |
+| 5.50:1 | 5.61 | 83.5 | 7.8 | 0.72 | 1.26 | 1.79 |
+| 6.12:1 | 5.04 | 75.0 | 8.6 | 0.69 | 1.29 | 1.88 |
+| 6.75:1 | 4.57 | 68.0 | 9.5 | 0.68 | 1.34 | 1.99 |
+| 8.14:1 | 3.79 | 56.4 | 10.8 (traction) | 0.71 | 1.50 | 2.29 |
 
-The best ratio depends on the distance. Over 2 m, 6.75:1 is fastest. Over 5 m, the faster ratios tie. Over 8 m, the fastest ratio wins by a quarter second. The slowest ratio loses everywhere: it reaches the traction limit, so its extra torque is wasted, and its top speed is low.
+Over 2 m, 6.75:1 wins. At 5 m, 4.71:1 and 5.50:1 finish within 0.005 s of each other. At 8 m, 4.71:1 beats 5.50:1 by about 0.07 s and 6.75:1 by 0.27 s. The 8.14:1 ratio starts quickest, but reaches its speed limit early.
 
-The faster ratios also need a higher current limit to reach the slip current. At 60 A they are **current-limited**: the wheels could take more current before slipping. Raising the limit helps them, but costs battery current ([§5.5](#55-current-and-the-battery)).
+At 60 A of stator current, the two fastest ratios still have grip to spare. A higher stator limit could improve their starts at the cost of more [supply current](#55-current-and-the-battery).
 
-To choose, think about the game. Measure how far your robot usually drives between scoring and collecting, and pick the ratio that covers that distance fastest. Remember that a real robot is slower than this model, especially near top speed.
+Compare ratios over a typical trip between pickup and scoring. These are times to **cross** the finish line at speed. If the robot has to stop there, allow distance for braking too.
 
 <SwerveGearing />
 
 The widget starts at the worked example with a 60 A stator limit, below the 68 A slip current.
 
-Things to try:
+Reset between trials.
 
 - **Drag the gear ratio.** The dashed line is 6.75:1 for comparison. A faster ratio starts slower but keeps climbing. Watch the "Time to drive 5 m" readout.
-- **Raise the stator current limit above the slip current.** The start becomes traction-limited, at 10.8 m/s². More current doesn't help.
+- **Raise the stator current limit above the slip current.** The start becomes traction-limited, at 10.8 m/s². More stator current won't increase that limit.
 - **Lower the friction coefficient to 0.8** (worn tread). The slip current drops to 49.5 A, and a 60 A limit now spins the wheels.
-- **Make the robot heavier.** The slip current goes up, but the acceleration goes down when the robot is current-limited.
+- **Make the robot heavier.** The slip current goes up, but the acceleration goes down when the motor is at its stator limit.
 
 ## 5.5 Current and the battery
 
 The drive motors draw from one battery. The **stator** current is what makes torque. The **supply** current is what the battery delivers. They differ a lot at low speed. A motor at stall, held at 60 A stator current, uses only a small part of the battery's voltage, so its supply current is small. Near top speed, the two are almost the same.
 
-So the battery feels the drive most when the robot is already fast and still accelerating. Four drive motors at a 60 A stator limit, near top speed, draw close to 240 A of supply current together, before the steer motors and the rest of the robot. The battery's voltage sags under that load. If it falls too far, the roboRIO starts shutting outputs off to protect itself (a **brownout**).
+The biggest drive load can come **while accelerating at speed**. With the X60 in FOC at stall, 60 A of stator current needs about 1.49 V. At a 12 V supply, that's about 7.5 A of supply current per motor, ignoring losses. Near 5080 rotor RPM the same stator current needs almost 12 V. Four drive motors can then draw nearly 240 A of supply current together. Above that speed the available stator current falls toward zero in this model.
 
-Two ways to protect the battery:
+Real batteries sag under load. If voltage falls far enough, the roboRIO can disable outputs during a brownout.
 
-1. **Keep the stator limit no higher than you need.** It sets the starting acceleration, which traction caps anyway.
-2. **Add a supply current limit** (`SupplyCurrentLimit`) on the drive motors. It caps current at high speed, where the stator limit doesn't help.
+1. **Set a stator limit for traction.** Extra wheelspin wastes power.
+2. **Set a supply limit for the battery.** `SupplyCurrentLimit` caps the draw per motor. Leave room for steering and the rest of the robot.
 
-[Motor Constants](/docs/guides/ctre/motor-constants) explains the difference between the two currents, and the `MotorCurves` widget there shows both at every speed.
+Compare the curves on [Motor Constants](/docs/guides/ctre/motor-constants).
 
 ## 5.6 Turning
 
@@ -136,6 +133,6 @@ The widget and the numbers on this page assume:
 - The battery holds 12 V at the motors. In a real sprint it sags, so a real robot is slower near top speed.
 - No losses in the gears or the treads, and no drag from the carpet.
 - The weight is shared equally by the four wheels, and $\mu$ is the same everywhere.
-- Full throttle in a straight line, from rest. A robot driven by a driver or a path follower accelerates more gently.
+- Full throttle in a straight line from rest, with no supply current limit, braking, or time spent steering.
 
-Use the model to compare choices, such as two gear ratios or two current limits. Use measurements from your robot for the real numbers.
+Use the model to compare choices, such as two gear ratios or two stator current limits. Use measurements from your robot for the real numbers.

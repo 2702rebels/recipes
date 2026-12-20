@@ -3,25 +3,20 @@ title: The Superstructure
 description: What a superstructure is, why mechanisms that share space must be coordinated, three ways to sequence them, and how to structure the code.
 ---
 
-The **superstructure** is the group of mechanisms above the drivetrain that position and handle game pieces: an elevator, an arm, a wrist, an end effector, and sometimes the intake. These mechanisms share space, so they can hit each other or the robot. The superstructure, in the robot and in the code, is what keeps that from happening. In short:
-
-1. **Think in poses.** A **pose** is a named set of positions for every joint: "stow", "handoff", "L4". The driver asks for a pose, and the superstructure works out how to get there.
-2. **Moving everything at once can crash.** Each joint might start and end in a safe place and still pass through the intake on the way.
-3. **Hold a joint back only when it has to wait.** The simplest safe plan moves one joint at a time, but then every joint waits, even when it doesn't need to. An **interlock** is a rule that holds one joint back only while moving it would cause a crash, such as "the arm may not swing out until the elevator is above 10 in". Each joint starts as soon as it is safe, so the move is safe and almost as fast as moving everything at once.
-4. **One owner for the rules.** Put the rules about what may move when in one place in the code, not spread across commands.
+A **superstructure** coordinates mechanisms that share space. An elevator and arm can start and finish in safe positions and still hit the intake halfway through a move. Check the whole path.
 
 ## 5.1 What a superstructure is
 
-Teams use the word for two things:
+Teams use the same word for the hardware and the code.
 
-- **The mechanisms.** Everything mounted on top of the drivetrain that moves game pieces around: on a 2025 robot, the elevator, the pivot on its carriage, and the end effector.
+- **The mechanisms.** On a 2025 robot, these might include the elevator, the pivot on its carriage, and the end effector.
 - **The code that coordinates them.** A class that knows where every joint is and decides which may move. It may be one subsystem that owns all the joints, or a coordinator that commands separate subsystems.
 
-Not every robot needs one. A robot whose intake, indexer, and shooter never touch each other can treat each as its own subsystem. A robot with an elevator, an arm, and an intake that all reach the same space needs a superstructure.
+If the intake, indexer, and shooter can move independently without touching, separate subsystems may be enough. Where their paths overlap, give one owner responsibility for deciding when each mechanism may move.
 
 ## 5.2 Why coordination matters
 
-Each mechanism can be tuned perfectly and the robot can still break itself, because the joints share space. Common problems:
+An **interlock** is a rule that blocks a move until a condition is met. For example, keep the arm tucked until the elevator has lifted it clear of the intake. The elevator can keep rising while the arm swings out. Plan rules for the problems below.
 
 | Problem | Example |
 |:---|:---|
@@ -29,13 +24,11 @@ Each mechanism can be tuned perfectly and the robot can still break itself, beca
 | **Collisions between mechanisms** | A deployed intake and a lowered arm want the same space |
 | **Breaking the rules mid-move** | An arm that is inside the reach limit at both ends of a move swings past it on the way |
 | **Tipping** | The elevator rises while the robot is still braking hard |
-| **Dropped pieces** | A handoff starts before the piece is fully inside the end effector |
-
-All of these happen **between** poses, not at them. Checking that each pose is safe is not enough. Every move between poses has to be safe too.
+| **Dropped pieces** | The intake lets go before the end effector has a grip |
 
 ## 5.3 Poses
 
-A **pose** (also called a state or a goal) sets every joint at once. A 2025 robot might have:
+A **pose** names the target position of every joint. The driver requests a pose and the superstructure decides how to get there. A 2025 robot might use these poses.
 
 | Pose | Elevator | Arm | End effector |
 |:---|:---|:---|:---|
@@ -45,15 +38,15 @@ A **pose** (also called a state or a goal) sets every joint at once. A 2025 robo
 | **Algae** | Height between two levels | Level | Intaking algae |
 | **Climb** | Bottom | Clear of the climber | Off |
 
-The driver presses a button for a pose. The superstructure then decides the order in which the joints move.
-
 ## 5.4 Try it: sequencing a move
 
-This robot has an elevator that carries an arm, and an intake in front of the elevator. The arm tucks straight down behind the intake for the handoff, and tilts down at 35° to score on the 2025 reef. All four poses are safe. Start at **Handoff**, pick **L2**, and press **Play move** with each coordination option.
+The arm hangs straight down behind the intake at **Handoff**. The three scoring poses use the same arm angle, 35° below horizontal, to isolate the effect of elevator height. The model checks clearance on the robot. It leaves out the game piece and the angle needed to place it on each branch.
+
+Start at **Handoff** with **L2** selected. Press **Play move**. Press **Reset** before each trial, then pick a different coordination option. Otherwise the next move starts where the last one ended.
 
 <SuperstructureMoves />
 
-With the defaults (handoff to L2):
+For the default move from Handoff to L2, the model predicts these times.
 
 | Coordination | Move time | Result |
 |:---|:---|:---|
@@ -61,13 +54,13 @@ With the defaults (handoff to L2):
 | **One at a time** | 0.38 s | Safe. The elevator rises, then the arm swings out |
 | **Interlock** | 0.33 s | Safe. The elevator rises, and the arm starts as soon as the elevator passes the safe height |
 
-Things to notice:
+The default interlock releases the arm at 10 in of elevator travel. At 80 in/s that takes 0.125 s. Swinging 55° at 270°/s takes another 0.204 s. The elevator finishes rising during the swing, so the entire move takes about 0.33 s.
 
-1. **A move can be safe in one direction and not the other.** From L3 or L4 back to the handoff, moving both at once is safe: the arm tucks long before the elevator gets low. From L2, it is not.
-2. **The interlock costs nothing when it isn't needed.** From the handoff to L3 or L4, the arm reaches the safe height before it would have finished anyway, so the interlock is as fast as moving both at once.
-3. **One at a time is always slowest.** Each joint waits for the other to finish, even when waiting isn't needed.
+1. **Reverse the move.** With both joints moving together, the arm hits the intake on the way from L2 to Handoff. From L3 or L4, it tucks before the elevator gets low.
+2. **Try a higher target.** From Handoff to L3 or L4, the elevator takes longer than the wait and swing combined. The interlock adds no time.
+3. **Move between scoring poses.** Only the elevator moves. All three strategies take the same time.
 
-The model ignores acceleration, so real moves take longer. The order of events is the same.
+Real joints need time to accelerate and brake. That can change which joint arrives first. Test both directions on the robot.
 
 ## 5.5 Superstructure in code
 
@@ -76,41 +69,42 @@ There are two common ways to structure the code. Both work.
 | | One superstructure subsystem | Separate subsystems plus a coordinator |
 |:---|:---|:---|
 | **How** | One `SubsystemBase` owns the elevator, arm, and wrist motors. A state machine inside it moves between poses | Each mechanism is its own subsystem. A coordinator class or command factory builds the commands that move them in order |
-| **Strengths** | The rules live in one place and run every loop. No command can bypass them | Each mechanism can be tested on its own. Commands are easy to compose |
+| **Strengths** | One place to check every requested move before sending motor commands | Each mechanism can be tested on its own. Commands are easy to compose |
 | **Weaknesses** | One large class. Every action needs the whole superstructure, so nothing else can use one joint | A command that controls one joint directly can bypass the rules |
 
-Whichever you choose, follow these rules:
+Keep the same safeguards in either design.
 
-1. **Write the interlocks as checks on measured positions.** "The arm may swing once the elevator *is* above 10 in", not "once the elevator has been told to go above 10 in".
-2. **Check every loop.** Run the interlock in `periodic()`, or in a command that runs every loop. A check that runs once at the start of a move misses a joint that stalls halfway.
-3. **Use tolerances and timeouts.** A joint never lands exactly on its setpoint. Treat "within 1 in" or "within 2°" as there, and give up on a move that takes far longer than it should.
-4. **Decide from the commanded move, not the measured direction of motion.** Pick the rules for a move from where it was told to go: "the elevator is going up to L3", not "the elevator is moving up". A joint can move against its command for a moment. An elevator sent up to a setpoint can overshoot and then move down to settle on it. Logic that reads the measured motion would treat that as a move down and apply the wrong rules.
-5. **Choose what happens on enable.** A joint that jumps to its last setpoint when the robot is enabled can hit something. Pick one of these on purpose:
-   - **Hold where it is.** Every joint stays put until the driver asks for a pose. This is the simplest safe choice.
-   - **Move to a default pose.** This is fine if the interlocks keep the move collision-free from any starting position, or if the joints move slowly for a short time after enable, or both. Slowing down is useful in practice mode, where the robot is enabled again and again.
+1. **Check measured positions.** Release the arm only after the elevator reaches the clearance height. Leave room for sensor error, flex, and stopping distance.
+2. **Check every loop.** A check at the start of a move misses stalls and changes of goal. If a sensor loses its [zero](/docs/homing/basics) or stops updating, block automatic moves that depend on it.
+3. **Use tolerances and timeouts.** Define what counts as settled by position and speed. Choose tolerances smaller than the available clearance. If a move takes too long, stop the sequence, support any raised load, and flag the fault.
+4. **Use the goal to choose the sequence.** A rising elevator can overshoot and briefly move down as it settles. That doesn't make the command a descent. Keep checking actual clearance throughout.
+5. **Choose what happens on enable.** Once the position readings are valid, hold the measured pose until the driver requests a move, or plan a checked path from there to a default pose. A stale goal can send a joint through an obstacle even at low speed.
 
-A sketch of the interlock from the widget, run every loop:
+Here is a sketch for the four presets above. **Handoff is the only low goal**, and it requires a tucked arm. The code assumes valid sensors and a safe starting pose.
 
 ```java
 @Override
 public void periodic() {
-  // The arm may only move once the elevator is above the safe height.
-  boolean elevatorSafe = elevator.getHeight() >= SAFE_HEIGHT;
-  arm.setGoal(elevatorSafe ? goal.armAngle() : arm.getGoal());
+  boolean clear = elevator.getHeight() >= CLEARANCE_HEIGHT;
+  if (clear) {
+    arm.setGoal(goal.armAngle());
+  } else {
+    arm.holdPosition();
+  }
 
-  // The elevator may only go below the safe height once the arm is where it is going.
-  boolean armThere = arm.isNear(goal.armAngle());
-  elevator.setGoal(armThere ? goal.height() : Math.max(goal.height(), SAFE_HEIGHT));
+  // Keep enough height to finish tucking before descending to Handoff.
+  boolean tucked = arm.isSettledAt(TUCK);
+  elevator.setGoal(tucked ? goal.height() : Math.max(goal.height(), WAIT_HEIGHT));
 }
 ```
 
-The method names are illustrative. `getGoal()` returns the arm's last setpoint, so the arm holds where it was told to be, rather than chasing its own measured angle.
+The names are illustrative. `holdPosition()` cancels any previous arm move and holds the angle measured when the hold began. `isSettledAt(TUCK)` checks both angle and speed. Set `WAIT_HEIGHT` slightly above `CLEARANCE_HEIGHT` so small tracking errors can't leave both joints waiting.
 
-**Draw it before you code it.** Sketch the robot from the side, mark every keep-out zone, and work out the safe height and safe angles. WPILib's `Mechanism2d` can draw the superstructure in simulation and in dashboards such as AdvantageScope, so you can see a move before you try it on the robot.
+**Draw it before you code it.** Mark the keep-out zones on a side view of the robot. Include the piece and allow for flex. WPILib's `Mechanism2d` can show the simulated motion in a dashboard such as AdvantageScope.
 
 ## 5.6 Testing a new move
 
-1. **Test slowly.** Lower the profile's top speed (or use a low output limit) the first time you run a new move.
-2. **Keep a hand on disable.** Someone should watch the mechanism, not the laptop, with the disable key ready.
+1. **Test slowly.** Lower the profile's top speed. Keep enough holding torque to support the load. Check both directions and change the goal halfway through.
+2. **Be ready to disable.** Assign someone to watch the mechanism with a hand on the disable key.
 3. **Log the goal and the measured pose.** When something goes wrong, the log shows which joint moved first and why.
-4. **Raise speed in steps.** Once a move works slowly, raise speed and check again. Faster moves overshoot more, and overshoot can carry a joint into a keep-out zone.
+4. **Raise speed in steps.** Check clearance again as speed increases. Extra stopping distance can carry a joint into a keep-out zone.

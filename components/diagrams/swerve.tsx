@@ -278,7 +278,7 @@ export const DrivetrainComparison = () => {
         {[
           { x: tank, title: "Tank", sub: "Forward, back, and turn" },
           { x: mecanum, title: "Mecanum", sub: "Any direction, through rollers" },
-          { x: swerve, title: "Swerve", sub: "Any direction, full traction" },
+          { x: swerve, title: "Swerve", sub: "Steerable tread wheels" },
         ].map((p) => (
           <g key={p.title}>
             <text

@@ -3,20 +3,20 @@ title: Pose Estimation
 description: How four tag corners become a robot pose. Coordinate frames and transforms, the pinhole camera, why error grows with distance squared, PnP solving, the single-tag ambiguity, and multi-tag solves.
 ---
 
-This page follows one camera frame from pixels to a robot pose on the field. In short:
+To turn a camera frame into a robot pose, match the image to the field layout.
 
-1. **The detector gives pixel coordinates** of each tag's four corners.
-2. **The field layout gives the 3D positions** of those same corners.
-3. **A PnP solver finds the camera pose** that makes the 3D corners land on the observed pixels.
-4. **Known transforms convert** the camera pose into the robot's pose on the field.
+1. **Detect the tags.** Record the ID and pixel coordinates of each tag's four corners.
+2. **Look up the corners.** Use the tag's pose in the field layout and its known size to find the same four corners in 3D.
+3. **Fit a camera pose.** A Perspective-n-Point (PnP) solver looks for the pose that projects those 3D corners closest to the observed pixels.
+4. **Apply the camera mount.** Use the known camera position and orientation on the robot to find the robot's pose.
 
-The sections below explain each step, and where the errors come from. The widgets run a real solver (the same kind of math any vision system uses) in your browser.
+The widgets run a pose solver in your browser. Try changing the tag distance and watch how much the same pixel error moves the robot.
 
 ## 4.1 Poses, frames, and transforms
 
-A **frame** is an origin plus three axes. A **pose** is the position and orientation of one frame, measured in another. On the field a 2D pose ($x$, $y$, $\theta$) is often enough, but the camera math is 3D: three position numbers and three rotation angles (roll, pitch, yaw).
+A **frame** has an origin and three axes. A **pose** describes one frame's position and orientation in another. A 2D pose ($x$, $y$, $\theta$) often suffices on the field. Camera geometry uses three position coordinates and three rotation angles (roll, pitch, yaw).
 
-The frames used here:
+These examples use WPILib axes for the field, robot, and tag, and OpenCV axes for the camera.
 
 | Frame | Origin | Axes |
 |:---|:---|:---|
@@ -25,7 +25,7 @@ The frames used here:
 | **C**, camera | Center of the lens | $+x$ right, $+y$ **down**, $+z$ forward (out of the lens) |
 | **A**, tag | Center of the tag | $+x$ out of the tag face (WPILib convention) |
 
-The camera frame follows the computer vision convention (OpenCV), which is different from WPILib's. This is a common source of bugs. Converting a point from camera axes to robot-style axes (forward, left, up) is:
+To express a camera ray in forward, left, up axes, swap the axes and change two signs. This still leaves the ray at the camera. The mount accounts for where the camera sits and which way it points on the robot.
 
 $$
 \begin{bmatrix} x_{\text{fwd}} \\ y_{\text{left}} \\ z_{\text{up}} \end{bmatrix} =
@@ -47,7 +47,7 @@ Transforms chain by multiplying, with inner frames canceling: ${}^{A}T_{C} = {}^
 
 <FrameChain />
 
-Three transforms link the robot to a tag. Two are known ahead of time, and one is measured:
+For a single tag, two transforms are known ahead of time. The camera measures the third.
 
 - ${}^{F}T_{A}$, the tag's pose on the field, from the [field layout](/docs/vision/apriltags#34-tags-on-the-frc-field).
 - ${}^{R}T_{C}$, the camera's pose on the robot: the **mount**, measured from CAD and checked on the robot (see [§5.5](/docs/vision/calibration#55-extrinsics-where-the-camera-is-on-the-robot)).
@@ -59,7 +59,7 @@ $$
 {}^{F}T_{R} = {}^{F}T_{A}\,\left({}^{C}T_{A}\right)^{-1}\,\left({}^{R}T_{C}\right)^{-1}
 $$
 
-An error in any of the three terms moves the result. The layout and mount errors are fixed biases. The measured term carries the noise.
+Check the units and axes of each transform before chaining them. If the camera output already uses forward, left, up axes, skip the conversion above. Applying it twice rotates the result again.
 
 ## 4.2 The pinhole camera
 
@@ -67,7 +67,7 @@ A camera maps 3D points to 2D pixels. The **pinhole model** describes this with 
 
 <PinholeDiagram />
 
-Light from a point $P$ travels in a straight line through the pinhole to the image plane. Similar triangles give its image position. For a point $(X, Y, Z)$ in camera coordinates:
+Similar triangles give the pixel position of a point $(X,Y,Z)$ in camera coordinates.
 
 $$
 u = f_x \frac{X}{Z} + c_x, \qquad v = f_y \frac{Y}{Z} + c_y
@@ -86,7 +86,7 @@ s \begin{bmatrix} u \\ v \\ 1 \end{bmatrix} = K \,\big[\, R \mid t \,\big] \begi
 K = \begin{bmatrix} f_x & 0 & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix}
 $$
 
-Here $[R \mid t]$ moves the point into the camera frame, $K$ turns it into pixels, and $s$ is the depth $Z$ that gets divided out.
+Here $[R \mid t]$ moves the point into the camera frame. The scale $s$ is its depth **after** that transform. Multiply by $K$ and divide by $s$ to get pixels.
 
 The focal length in pixels follows from the field of view: $f_x = \dfrac{W/2}{\tan(\text{HFOV}/2)}$ for an image $W$ pixels wide. The examples on these pages use a 1280×800 camera with a 70° horizontal field of view:
 
@@ -94,17 +94,17 @@ $$
 f_x = \frac{640}{\tan 35^\circ} \approx 914 \text{ px}
 $$
 
-**Depth is lost.** Every point on the ray through a pixel lands on that same pixel. One pixel tells you a direction, not a distance. To get distance you need to know the size of something in the scene, and that is what the tag's known size provides.
+**Depth is lost.** Every point along the same ray lands on the same pixel. The tag's known size gives us the missing scale.
 
 ## 4.3 How far away is the tag?
 
-A quick estimate, done by hand without a solver, shows where the errors come from. A tag of size $s$ at distance $Z$, facing the camera, appears $w$ pixels wide:
+Start with a tag parallel to the image plane. Its black square has side length $s$ and spans $w$ pixels. The formula below gives its depth $Z$ along the camera's forward axis. If the tag is centered, this is also its distance from the camera.
 
 $$
 w = \frac{f\,s}{Z} \qquad \Longrightarrow \qquad Z = \frac{f\,s}{w}
 $$
 
-**Range error grows with distance squared.** Differentiate $Z$ with respect to $w$ to see how much a one-pixel mistake in the width moves the distance:
+**For a fixed width error in pixels, range error grows with distance squared.** Differentiate $Z$ with respect to $w$ to estimate how much a one-pixel mistake changes the result.
 
 $$
 \left|\frac{dZ}{dw}\right| = \frac{f\,s}{w^2} = \frac{Z^2}{f\,s}
@@ -120,13 +120,13 @@ With $f = 914$ px and $s = 0.1651$ m:
 
 Double the distance and the error goes up four times. This is why vision measurements should be trusted less at distance, and why standard deviations are often scaled with distance squared (see [§4.6](#46-from-solution-to-robot-pose)).
 
-**Orientation is much weaker than range.** When a tag turns by an angle $\theta$ away from facing the camera, its width shrinks by $\cos\theta$. For small angles that barely changes anything, because $\cos\theta \approx 1 - \theta^2/2$. The first-order signal is perspective. The near edge of the tag gets a little taller in the image and the far edge a little shorter. The difference in edge heights is:
+**A nearly head-on tag gives a weak angle estimate.** Turn the tag by $\theta$ around its vertical axis. Its width scales roughly with $\cos\theta$. That barely changes for small angles, and it looks the same for $+\theta$ and $-\theta$. To tell the two turns apart, compare the edge heights. The nearer edge looks slightly taller. For a centered tag, the difference is approximately
 
 $$
 \Delta h \approx \frac{f\,s^2 \sin\theta}{Z^2}
 $$
 
-At 4 m, turning the tag by 10° changes $\Delta h$ by only about **0.27 px**. Corner noise is often half a pixel or more. So from one tag, the camera can tell *where* the tag is quite well, but not which way it faces.
+At 4 m, a 10° turn changes $\Delta h$ by only **0.27 px**. Half a pixel of corner noise can reverse which edge looks taller.
 
 <PinholeExplorer />
 
@@ -135,18 +135,18 @@ Things to try:
 - **Watch the tag width** as you move from 1 m to 7 m. The "range change for 1 px" readout grows with distance squared.
 - **Turn the tag** and watch how little its shape changes when it's far away.
 - **Look at the top-down view.** The second solution puts the camera in a very different place, yet its corners (dashed) sit almost on top of the real ones. At 4 m the difference is only a fraction of a pixel. [§4.4.3](#443-the-planar-ambiguity) explains this.
-- **Narrow the field of view.** A longer focal length makes the tag bigger in the image and every error smaller, at the cost of seeing less of the field.
+- **Narrow the field of view.** A longer focal length gives more pixels per tag and reduces the effect of a one-pixel error. You also see less of the field.
 
 ## 4.4 The Perspective-n-Point problem
 
 **PnP** is the problem of finding a camera's pose from $n$ points whose 3D positions are known, given where they appear in the image and the camera's intrinsics $K$.
 
-The pose has six unknowns (three for position, three for rotation). Each point gives two equations (its $u$ and its $v$). So:
+The pose has six unknowns, three for position and three for rotation. Each point gives two equations, one for each pixel coordinate.
 
 - **3 points** give 6 equations, just enough. This case (P3P) has up to four valid solutions.
 - **4 or more points** usually pin down one solution. A tag provides exactly 4.
 
-Noise means no pose fits every point exactly. Solvers therefore minimize the **reprojection error**: project the known 3D points with a candidate pose, and add up the squared pixel distances to where they were observed:
+With noisy measurements, no pose is likely to fit all corners exactly. Project each 3D point using a candidate pose. Its distance from the measured pixel is the **reprojection error**. The solver minimizes the sum of squared errors.
 
 $$
 E(R, t) = \sum_{i=1}^{n} \left\| \mathbf{u}_i - \pi\big(K,\; R\,\mathbf{X}_i + t\big) \right\|^2
@@ -156,19 +156,19 @@ Where:
 - $\mathbf{X}_i$ is the known 3D position of point $i$ (a tag corner)
 - $\mathbf{u}_i$ is where the detector found it in the image, in pixels
 - $\pi$ is the pinhole projection from [§4.2](#42-the-pinhole-camera), including lens distortion
-- $R$ and $t$ are the candidate camera pose
+- $R$ and $t$ transform the known 3D points **into the camera frame**
 
-This is a nonlinear problem, so solvers work in two stages: a quick closed-form **initial guess**, then **iterative refinement**.
+The widgets solve this nonlinear problem in two stages. They start with a quick estimate and then refine it to reduce the pixel errors.
 
 ### 4.4.1 Initial guess from a homography
 
-A tag's corners all lie on one plane. Put the tag's own frame on that plane, so every corner has $Z_{\text{tag}} = 0$. The projection then loses its third column:
+For this calculation, use a temporary frame centered on the tag. As you face the tag, $X$ runs right along its face, $Y$ runs up, and $Z$ points out toward you. That last axis is **x** in WPILib's tag frame. Here every corner has $Z = 0$, so the third column of the projection drops out.
 
 $$
 s \begin{bmatrix} x \\ y \\ 1 \end{bmatrix} = \big[\, r_1 \;\; r_2 \;\; r_3 \;\; t \,\big] \begin{bmatrix} X \\ Y \\ 0 \\ 1 \end{bmatrix} = \big[\, r_1 \;\; r_2 \;\; t \,\big] \begin{bmatrix} X \\ Y \\ 1 \end{bmatrix} = H \begin{bmatrix} X \\ Y \\ 1 \end{bmatrix}
 $$
 
-Here $(x, y)$ are **normalized** image coordinates: pixels with $K$ removed, $x = (u - c_x)/f_x$ and $y = (v - c_y)/f_y$. The columns $r_1, r_2, r_3$ are the columns of $R$.
+Start with undistorted pixels. Remove the principal point and focal lengths to get **normalized** image coordinates $x = (u - c_x)/f_x$ and $y = (v - c_y)/f_y$. The vectors $r_1, r_2, r_3$ are the columns of $R$.
 
 The 3×3 matrix $H$ is a **homography**: a map from one plane (the tag) to another (the image). It is only defined up to scale, so it has 8 unknowns. Each corner gives two linear equations. Dividing out $s$:
 
@@ -190,9 +190,9 @@ Four corners give 8 equations for 8 unknowns (set $h_{33} = 1$), a plain linear 
 
 ### 4.4.2 Refinement: minimizing reprojection error
 
-The homography guess is close but not the best fit, because it minimizes an algebraic error, not the pixel error. The **Levenberg–Marquardt** method improves it step by step:
+A homography can fit four noisy corners exactly, even when no physical camera pose can. Converting it to a valid rotation gives a starting pose. The **Levenberg–Marquardt** method improves that pose step by step.
 
-1. **Linearize.** Stack all the pixel residuals in a vector $\mathbf{r}$. Near the current pose, a small change $\delta$ (three rotation numbers and three position numbers) changes them by about $J\,\delta$, where $J$ is the Jacobian: how much each residual moves per unit of each pose parameter.
+1. **Linearize.** Each **residual** is a predicted pixel coordinate minus the measured one. Stack them in a vector $\mathbf{r}$. A small pose change $\delta$ (three rotation and three position values) changes the residuals by about $J\,\delta$. The **Jacobian** $J$ records how sensitive each residual is to each pose parameter.
 2. **Solve for the step.**
 
    $$
@@ -204,45 +204,49 @@ The homography guess is close but not the best fit, because it minimizes an alge
 
 Rotations are updated with a small rotation vector $\omega$, as $R \leftarrow \exp([\omega]_\times)\,R$, so the result is always a valid rotation.
 
-The widgets on these pages use exactly these two stages.
+For several tags, the widgets start from the largest tag in the image and refine the pose using all the corners.
 
 ### 4.4.3 The planar ambiguity
 
-For a small, flat target, the reprojection error often has **two minima**: the true pose, and a second pose where the tag is turned the other way relative to the line of sight. [§4.3](#43-how-far-away-is-the-tag) showed why: the only first-order clue to the tag's angle is a sub-pixel difference in edge heights, and noise can flip it.
+A small, flat target often gives **two local minima**. These are two different poses where any small change worsens the fit. One has the tag turned the other way relative to the line of sight. As [§4.3](#43-how-far-away-is-the-tag) shows, a fraction of a pixel can decide which pose fits better.
 
 The two solutions don't just differ in the tag's angle. Seen from the tag, the camera **swings around it**, so the two camera positions can be meters apart. In the widget above, at 3 m with the tag turned 20°, the second solution is only about 0.5 px worse and moves the camera about 2 m sideways.
 
-A solver that knows about this returns both solutions and their errors. The **ambiguity ratio** compares them:
+To get both candidates for a square tag in OpenCV, use [`solvePnPGeneric`](https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html) with `SOLVEPNP_IPPE_SQUARE`. IPPE stands for Infinitesimal Plane-based Pose Estimation. Use the corner order and the temporary tag axes required by that method. Compare the candidates with an **ambiguity ratio**. Here $e$ is the root-mean-square (RMS) pixel error per corner, $\sqrt{E/n}$.
 
 $$
-\text{ambiguity} = \frac{E_{\text{best}}}{E_{\text{second}}}
+\text{ambiguity} = \frac{e_{\text{best}}}{e_{\text{second}}}
 $$
 
-A ratio near 0 means the best solution is clearly better. A ratio near 1 means the two can't be told apart. A common rule of thumb is to reject single-tag solves with a ratio above about 0.2. IPPE (Infinitesimal Plane-based Pose Estimation) is a solver built for planar targets that returns both solutions directly. OpenCV includes it as `SOLVEPNP_IPPE_SQUARE` for square markers.
+Near 0, one solution fits much better. Near 1, the image alone gives little reason to prefer either one. If you start by rejecting ratios above 0.2, check the error units first. A ratio of 0.2 using RMS errors becomes $0.2^2 = 0.04$ using sums of squared errors. Tune the cutoff on logged images and check the absolute error too.
 
-Other ways to pick the right solution:
+Use additional evidence when both poses fit well.
 
-- **Compare with the gyro.** Keep the solution whose heading agrees with the robot's gyro heading.
-- **Compare with the current estimate.** Keep the solution closer to where the pose estimator already thinks the robot is.
-- **Use more than one tag.** Corners that are not all on one plane have only one solution.
+- **Compare with the gyro.** Check which heading agrees with the gyro at capture time.
+- **Compare at capture time.** If the pose estimate was reliable when the image was taken, use it to break a close tie. After a slide or reset, discard an ambiguous frame instead.
+- **Use more than one tag.** A wider spread of corners, especially across different planes, makes the two poses easier to distinguish.
 
 ## 4.5 Many tags, one solve
 
-When several tags are visible, put **all of their corners into a single PnP solve**. Use the field layout to write each corner in field coordinates. The solver then returns the camera's pose on the field, ${}^{F}T_{C}$, directly.
+Put the corners of **all reliable tags in one frame into a single PnP solve**. Use the field layout to express each corner in field coordinates. [OpenCV's `solvePnP`](https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html) returns the transform from field coordinates to camera coordinates, ${}^{C}T_{F}$. Invert it to get the camera's field pose. Then apply the inverse mount.
 
-This beats solving each tag separately and averaging:
+$$
+{}^{F}T_{R} = \left({}^{C}T_{F}\right)^{-1}\,\left({}^{R}T_{C}\right)^{-1}
+$$
+
+If your solver already reports the camera's field pose, skip the first inversion. A joint solve has three advantages over averaging separate poses.
 
 - **More points average out noise.** Eight corners instead of four.
 - **A wider spread measures angles better.** Points 0.6 m apart give far more angle information than points 0.17 m apart.
-- **No ambiguity.** Tags on different planes (two faces of a structure, or tags at different heights) can't be fit by a mirrored pose.
+- **Less ambiguity.** A mirrored pose is harder to fit across angled faces. Two tags at different heights on one flat wall are still coplanar.
 
-A multi-tag solve still has a weakness: it trusts the layout. If one tag is off, the solve is biased (see [§2.3](/docs/vision/positioning#23-field-layout-errors-bias-vs-spread)).
+A [misplaced tag](/docs/vision/positioning#23-field-layout-errors-bias-vs-spread) can still bias a joint solve because it relies on the field layout.
 
-**The gyro fixes most single-tag problems.** A single tag gives a good position of the tag in the camera frame, and a poor orientation. The robot's field position is found by going back from the tag along that measurement, so an orientation error $\delta\theta$ swings the robot sideways by about $d \cdot \delta\theta$ at distance $d$. If the heading comes from the gyro instead, only the good part of the measurement is used.
+**Use the gyro at capture time.** A heading error $\delta\theta$ in radians moves the robot sideways by about $d\,\delta\theta$ at distance $d$. At 3 m, just 1° means about 5 cm. A solver can use the gyro and mount to hold the camera orientation fixed and solve only for position. Giving vision heading less weight **after** a solve cannot undo a sideways error already in that position.
 
 <PoseScatter />
 
-At the defaults (one tag at 3 m, turned 15°, 0.5 px noise):
+The table compares 300 solves per setup at 3 m, with the tag group turned 15° and 0.5 px of noise per corner coordinate. The gyro cases assume an exact heading, a level robot, and a known mount.
 
 | Setup | Range error (RMS) | Sideways error (RMS) |
 |:---|:---|:---|
@@ -255,26 +259,26 @@ The large single-tag error is mostly the ambiguity. Most solves land near the tr
 
 Things to try:
 
-- **One tag, heading solved.** Move the tag angle to 0°. The errors don't go away. A head-on tag is the hardest case, because noise alone decides which way the solver thinks it is turned.
+- **One tag, heading solved.** Set the angle to 0°. Even head-on, the corners give little information about small turns. Noise can make the tag look tilted.
 - **Switch to gyro heading.** The sideways spread almost disappears. What's left is mostly range error, which grows with distance squared.
 - **Two tags, same face vs. angled faces.** Both are much better than one. Angled faces remove the ambiguity more reliably, especially at large tag angles.
-- **Raise the noise to 2 px.** Every error grows, and the single-tag flips become much more common.
+- **Raise the noise to 2 px.** With one tag and heading solved, the sideways RMS error rises from 71 cm to about 1 m.
 
 The widget's noise is ideal: independent and Gaussian. Real corner errors also come from motion blur, [rolling shutter](/docs/vision/calibration#56-rolling-vs-global-shutter), and calibration errors, which are not random and don't average out.
 
 ## 4.6 From solution to robot pose
 
-A practical pipeline, from one camera frame to the pose estimator:
+Use these steps to send a camera frame to the pose estimator.
 
 1. **Detect.** Find tags, and drop detections with bit corrections or a low decision margin (see [§3.3](/docs/vision/apriltags#33-how-a-detector-finds-tags)).
-2. **Solve.** With two or more tags, solve over all corners at once. With one tag, solve and keep both solutions, and reject it if the ambiguity is high, or pick the solution that matches the gyro.
+2. **Solve.** Fit all accepted corners together. With one tag, compare both candidate poses. Use the gyro to resolve a close call or discard the frame.
 3. **Chain the transforms.** Apply the camera mount to get ${}^{F}T_{R}$ (see [§4.1.2](#412-the-chain-from-camera-to-field)).
-4. **Sanity-check the result.** Reject poses outside the field, poses well above or below the floor, poses with large roll or pitch (the robot is flat on the floor), and poses that are too far from the tags to be trusted.
-5. **Set the standard deviations.** Scale them with the square of the distance to the tags, and shrink them as more tags are used. A common starting point is $\sigma_{xy} = \sigma_0 \cdot \bar{d}^{\,2} / n$, where $\bar{d}$ is the average tag distance and $n$ the number of tags. Tune $\sigma_0$ on the robot. Give heading a large standard deviation unless several tags were used.
-6. **Add the measurement with its capture time.** The estimator applies it at that moment and replays odometry since then (see [§1.4](/docs/vision/localization#14-fusing-odometry-and-vision)). [WPILib Pose Estimators §3.3](/docs/localization/wpilib-estimator#33-latency-compensation) lists the timestamp mistakes to avoid.
+4. **Sanity-check the result.** Reject poses outside the field or beyond a tested tag distance. Check height, roll, and pitch against the terrain. A robot on a ramp can tilt.
+5. **Set the standard deviations.** One starting rule is $\sigma_{xy} = \sigma_0 \cdot \bar{d}^{\,2} / n$. Here $\bar{d}$ is average tag distance in meters, $n$ is tag count, and $\sigma_0$ is the scale factor you tune on the robot. Give heading a large standard deviation if the solve used a fixed gyro heading. Only let vision correct gyro drift when the images provide an independent, reliable heading.
+6. **Add the measurement with its capture time.** The estimator corrects the pose at that instant, then applies the odometry change since then. [WPILib Pose Estimators §3.3](/docs/localization/wpilib-estimator#33-latency-compensation) lists the timestamp mistakes to avoid.
 
-The formula in step 5 is a heuristic, not a law. It follows from [§4.3](#43-how-far-away-is-the-tag), but it ignores the tag angle, the ambiguity, and calibration errors. Check it against logged data from your robot. [WPILib Pose Estimators §3.2.1](/docs/localization/wpilib-estimator#321-the-gain) shows how these standard deviations turn into a gain.
+Only the distance-squared term comes from the width estimate in [§4.3](#43-how-far-away-is-the-tag). Dividing by $n$ is a tuning choice. Even averaging $n$ independent, equally noisy measurements reduces standard deviation by only $\sqrt n$. Tag spacing, angle, ambiguity, and shared calibration errors also matter. Check the formula against logs. [WPILib Pose Estimators §3.2.1](/docs/localization/wpilib-estimator#321-the-gain) shows how these values set the gain.
 
-A factor graph can skip steps 2, 3, and 5. It takes the tag corners in pixels directly, and works out the pose and its uncertainty together with odometry (see [Factor Graphs and GTSAM §4.3](/docs/localization/factor-graphs#43-factors-for-an-frc-robot)).
+A [factor graph](/docs/localization/factor-graphs#43-factors-for-an-frc-robot) can use tag corners directly and fit them together with odometry. That avoids a separate PnP solve and pose-level uncertainty estimate. It still needs a camera mount model and an estimate of corner noise.
 
 Every step here assumes the intrinsics $K$ and the lens distortion are right. [Camera Calibration](/docs/vision/calibration) covers what happens when they aren't.

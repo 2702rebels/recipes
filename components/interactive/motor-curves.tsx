@@ -219,8 +219,8 @@ export const MotorCurves = ({ initialSpeedRpm = 4800, initialLimit = 80 }: Motor
       <p className="text-sm text-fd-muted-foreground">
         At <strong className="text-fd-foreground">{fmt(m.rpm, 4)} RPM</strong>, back-EMF uses {fmt(m.backEmf)} V of the{" "}
         {supply.toFixed(1)} V supply, so at most <strong className="text-fd-foreground">{fmt(m.iMax)} A</strong> of
-        stator current is available for torque. This ceiling is the same in voltage and torque-current mode. Torque mode
-        changes how the loop uses the current, not how much there is.
+        stator current is available for torque. With FOC and the same limits, voltage and torque-current requests share
+        this ceiling. Select FOC to see the values for torque-current control.
       </p>
       <p className="text-sm text-fd-muted-foreground">
         <strong className="text-fd-foreground">Which limit is this?</strong> The slider is the{" "}
@@ -233,8 +233,8 @@ export const MotorCurves = ({ initialSpeedRpm = 4800, initialLimit = 80 }: Motor
         low speed.
       </p>
       <p className="text-xs text-fd-muted-foreground">
-        Uses the effective constants from the Motor Constants page. Ignores free current, friction, and temperature. The
-        effective resistance rises about 25% when the motor is hot, which lowers every current in this chart.
+        Uses the effective constants from Motor Constants. Ignores no-load losses, supply current limits, and heating.
+        Hot windings need more voltage to maintain the same stator current.
       </p>
     </Widget>
   );

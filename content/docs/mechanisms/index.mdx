@@ -1,11 +1,11 @@
 ---
 title: Robot Mechanisms
-description: How an FRC robot breaks down into subsystems. Intakes, shooters, end effectors, pivots, elevators, and the superstructure, with examples from recent games, and the five mechanism types every one of them tunes like.
+description: Follow a game piece from pickup to scoring. Learn how to choose mechanisms, coordinate their motion, and find the tuning guide for each motor.
 ---
 
-The game changes every year, but the robots don't change as much as you might think. Every robot has to pick up game pieces, carry them, and score them, and most also climb at the end of the match. The same kinds of mechanisms show up every season to do those jobs: an **intake** to pick pieces up, a **shooter** or an **end effector** to score them, and **pivots** and **elevators** to move things where they need to be.
+Follow one game piece through a robot. An **intake** collects it, an **indexer** feeds it, and a **shooter** launches it. A robot that places pieces might use the same **end effector** to pick up and release a piece, with an **elevator** and a **pivot** to line it up.
 
-This section is a tour of those mechanisms. It explains what each one does, when a team picks one design over another, and how the parts work together. It ends with the idea the rest of this site is built on: from the point of view of the motor controller, almost every mechanism is one of five types. Once you know which type you have, you know how to tune it.
+Start with the job each mechanism does. Then look at what its motor has to control. A shooter wheel and an intake roller look different, but both spin at a target speed. The last page groups mechanisms into five types and points you to the tuning procedure for each.
 
 <Callout title="What you need">
   No math beyond algebra. The last page has one equation, and it is explained term by term. One page has an
@@ -20,7 +20,7 @@ Read the pages in order. Each one builds on the one before.
   <Card
     title="1. Robots as Subsystems"
     href="/docs/mechanisms/subsystems"
-    description="The game cycle every robot runs, the subsystems that show up every year, and how they map to robot code."
+    description="How a robot completes a scoring cycle and how its hardware maps to code."
   />
   <Card
     title="2. Intakes and Indexers"
@@ -40,7 +40,7 @@ Read the pages in order. Each one builds on the one before.
   <Card
     title="5. The Superstructure"
     href="/docs/mechanisms/superstructure"
-    description="Coordinating several mechanisms that share space, so they never hit each other or the robot."
+    description="How to move an elevator and arm past an intake without hitting it. Try three strategies in the simulator."
   />
   <Card
     title="6. Five Mechanisms to Tune"
@@ -53,9 +53,9 @@ Read the pages in order. Each one builds on the one before.
 
 | Idea | One-line summary | Page |
 |:---|:---|:---|
-| The cycle | Every game is a loop: acquire a piece, carry it, score it, repeat. Climb at the end. | [Robots as Subsystems](/docs/mechanisms/subsystems#11-every-game-is-a-cycle) |
+| The cycle | Acquire a piece, control it, line up, score, and repeat. | [Robots as Subsystems](/docs/mechanisms/subsystems#11-every-game-is-a-cycle) |
 | Subsystem | A group of motors and sensors that does one job and is controlled as a unit. | [Robots as Subsystems](/docs/mechanisms/subsystems#12-what-a-subsystem-is) |
-| Touch it, own it | An intake that grabs a piece the moment it touches it saves more time than any other part of the cycle. | [Intakes and Indexers](/docs/mechanisms/intakes#21-what-makes-a-good-intake) |
+| Touch it, own it | A wide, fast intake lets the driver collect pieces without stopping to line up. | [Intakes and Indexers](/docs/mechanisms/intakes#21-what-makes-a-good-intake) |
 | Sensing the piece | The robot has to know when it holds a game piece, so it can stop the intake and get ready to score. | [Intakes and Indexers](/docs/mechanisms/intakes#25-knowing-when-you-have-a-piece) |
 | Shoot or place | Shooting games reward range and speed. Pick-and-place games reward reach and precision. | [Shooters and End Effectors](/docs/mechanisms/scoring#31-two-ways-to-score) |
 | Elevator or arm | An elevator moves straight up. An arm swings in an arc, so its reach and its gravity load change with angle. | [Pivots, Elevators, and Arms](/docs/mechanisms/positioning#43-elevator-or-arm) |

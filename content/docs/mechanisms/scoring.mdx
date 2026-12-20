@@ -3,12 +3,7 @@ title: Shooters and End Effectors
 description: How FRC robots score. Flywheel shooters with hoods and turrets for shooting games, and end effectors that grip and place pieces for pick-and-place games.
 ---
 
-A robot scores in one of two ways: it **launches** game pieces into a goal with a **shooter**, or it **places** them with an **end effector**, the "hand" at the end of a mechanism. In short:
-
-1. **A shooter is one or more flywheels.** The wheels spin up to speed and fling the piece out. What matters is that each shot leaves at the same speed.
-2. **Aiming means setting three things:** the shot's speed, its angle above the floor, and its direction across the field. A hood sets the angle, and a turret or the drivetrain sets the direction.
-3. **An end effector grips, holds, and releases.** Rollers are the most common design, because they intake and score with the same motor.
-4. **Placing needs precision more than speed.** A pick-and-place robot has to put a piece in the same spot every time, so its end effector rides on mechanisms that can reach exact positions.
+A **shooter** launches a game piece. An **end effector** is the robot's hand. It grips a piece, carries it to the goal, and releases it. Both rely on repeatability. A shooter needs the same exit speed, angle, and spin for each shot from the same spot. A gripper needs the piece to sit in the same place each time.
 
 ## 3.1 Two ways to score
 
@@ -23,27 +18,27 @@ Some robots do both. In 2024, many robots shot notes into the speaker and placed
 
 ## 3.2 Shooters
 
-A **flywheel** is a heavy wheel that spins fast. A flywheel shooter squeezes the game piece between the spinning wheel and another surface, and the wheel throws it out. There are two common layouts:
+A **flywheel** stores energy as it spins. A shooter transfers some of that energy to the game piece by squeezing it between a spinning wheel and another surface.
 
-- **Flywheel and hood.** One set of wheels pushes the piece along a curved plate, the **hood**. The piece leaves with **backspin** (spinning backward), which makes balls fly a flatter, more predictable path. Many ball shooters in 2022 and 2026 used this layout.
+- **Flywheel and hood.** Wheels push the piece along a curved plate called a **hood**. With the wheel below the ball and the hood above it, the ball leaves with **backspin**, which can add lift. Many 2022 and 2026 ball shooters used a hood.
 - **Two sets of wheels.** The piece passes between two sets of wheels, one above and one below (or one on each side). Running them at different speeds sets the spin. Many 2024 note shooters worked this way.
 
-What makes a shooter accurate:
+For consistent shots, check the whole path from the indexer to the exit.
 
-- **Same speed every shot.** The shot travels as far as the speed it leaves at. Hold the flywheel at its target speed with closed-loop velocity control.
-- **Fast recovery.** A piece passing through slows the flywheel down. If the robot shoots again before the wheel is back to speed, the next shot falls short. A heavier flywheel slows down less, but takes longer to spin up. A controller that recovers speed quickly helps either way ([Torque vs. Voltage for Flywheels](/docs/guides/ctre/torque-current#314-torque-vs-voltage-for-flywheels)).
+- **Same speed every shot.** Use closed-loop velocity control to bring the flywheel to its target before feeding a piece.
+- **Fast recovery.** Each shot slows the wheel. Feed again too soon and the next shot may fall short. A flywheel with more rotational inertia loses less speed per shot but takes longer to spin up with the same motor torque. See [Torque vs. Voltage for Flywheels](/docs/guides/ctre/torque-current#314-torque-vs-voltage-for-flywheels).
 - **Consistent feeding.** The indexer should push every piece into the flywheel at the same speed and position.
-- **No dead zones.** A **dead zone** is a spot along the path where no wheel, roller, or hood holds the piece, such as a gap between the indexer and the flywheel, or between two sets of wheels. There the piece coasts, slows down, and can pick up random spin, so each shot leaves a little differently. Keep the piece held by a roller, a wheel, or the hood from the indexer all the way out.
-- **Consistent pieces.** Foam and rubber pieces wear down over a competition. Test with used pieces, not just new ones.
+- **No dead zones.** A gap where nothing guides the piece is a **dead zone**. The piece can slow down or pick up unwanted spin there. Keep it guided through the handoff from the indexer and between sets of wheels.
+- **Consistent pieces.** Test both new and worn pieces. Foam and rubber change over a competition.
 - **The right compression.** Shooters for squashable pieces, such as foam balls and notes, use solid flywheels and squeeze the piece against the hood or the other wheels. How much the piece is squeezed changes how fast it leaves, so set the gap by testing and keep it fixed ([Matching wheels to the piece](/docs/mechanisms/intakes#211-matching-wheels-to-the-piece)).
 
 ### 3.2.1 Volley or stream
 
-In 2026, a robot could carry as much fuel as its hopper held, and shooters split into two types:
+In 2026, a robot could carry as much fuel as its hopper held. Compare two common shooter layouts.
 
 | | Dumper | Stream shooter |
 |:---|:---|:---|
-| **Shooter** | Wide and fixed to the robot, with a drum or many flywheels side by side | One game piece wide, on a turret |
+| **Shooter** | Wide and fixed to the robot, with a drum or several flywheels side by side | Often a single lane on a turret |
 | **How it shoots** | Empties the hopper in one big volley | Shoots a continuous stream, one ball right after another |
 | **How it aims** | Turns the whole robot | Turns the turret, so the robot can drive any direction while it shoots |
 | **How fuel reaches the shooter** | A rolling floor pushes fuel across the shooter's width | A spindexer, rolling floor or dye rotor ([Indexers and hoppers](/docs/mechanisms/intakes#24-indexers-and-hoppers)) feeds one ball at a time |
@@ -60,13 +55,13 @@ Every shot has a speed, an angle above the floor, and a direction across the fie
 | **Angle** | A hood that moves, or a shooter that pivots as a whole | Moving hoods in 2022 and 2026. In 2024, many robots pivoted the whole shooter to aim up at the speaker |
 | **Direction** | A **turret**, which rotates the shooter on top of the robot, or the drivetrain, which turns the whole robot | Turrets in 2022 and 2026. Many swerve robots in 2024 turned the whole robot instead |
 
-The right speed and angle depend on how far away the goal is. Most teams measure them on the practice field: they shoot from several distances, record the speed and hood angle that score at each one, and put the results in a table. On the field, the robot looks up its distance in the table and blends between the nearest entries. WPILib's `InterpolatingDoubleTreeMap` does this blending.
+Build a lookup table on the practice field. Shoot from several distances and record the flywheel speed and hood angle that score at each one. Between tested distances, estimate each setting by drawing a straight line between its two nearest entries. WPILib's `InterpolatingDoubleTreeMap` does this **linear interpolation**. Use one map for speed and another for angle.
 
-To know its distance from the goal, the robot needs to know where it is on the field. That comes from vision and odometry: see [Vision](/docs/vision) and [Localization](/docs/localization).
+Measure range directly with a camera, or calculate it from the robot's field position and the known goal location. See [Vision](/docs/vision) and [Localization](/docs/localization).
 
-**Turret or drivetrain?** A swerve robot can face any direction while it drives ([Why Swerve](/docs/swerve-drive/drivetrains#15-what-swerve-gives-you)), so many teams aim with the drivetrain and skip the turret. A turret is still faster and more precise than turning a whole robot. It also lets the robot aim while it drives in any direction, and keep aiming while it is being pushed.
+**Turret or drivetrain?** A [swerve robot](/docs/swerve-drive/drivetrains#15-what-swerve-gives-you) can aim by turning the chassis while driving in any direction. A turret can turn less mass and keep the intake facing the next piece while the shooter tracks the goal. Check its travel and cable limits.
 
-**Shooting on the move.** If the robot is moving when it shoots, the piece carries the robot's velocity with it. To score, the robot aims at a point shifted against its own motion, by its velocity times the time the piece spends in the air. This takes good localization and a fast, accurate turret or drivetrain. Top teams did it in 2022 and 2026.
+**Shooting on the move.** The piece inherits the velocity of the shooter at release. As a first estimate, aim opposite that motion by the distance the shooter would travel during the flight. At 2 m/s to the left and a 0.4 s flight, aim 0.8 m to the right of the goal. This estimate ignores air resistance. Check it on the field, especially when the robot turns during a shot.
 
 ## 3.4 End effectors
 
@@ -80,14 +75,12 @@ An **end effector** grips a game piece, holds it while the robot moves, and lets
 
 An end effector often sits on a **wrist**, a small pivot that sets the angle the piece is held at. The wrist lets the robot reach a goal at an angle, such as the 2025 reef branches at L2 and L3, which tilt up at 35°, and the vertical branches at L4.
 
-Recent examples:
-
-- **2023 Charged Up.** Cones went on poles and cubes went on shelves, at three heights. Many robots used one roller end effector that could hold either piece, and turned it with a wrist to score each piece at the right angle.
-- **2025 Reefscape.** Coral went on branches at four levels. Most competitive robots carried a roller end effector on an elevator, often with a pivot to angle it toward the branch. Many also used it, or a second set of rollers, to remove algae from the reef and score it.
+- **2023 Charged Up.** The upper two rows used poles for cones and platforms for cubes. Either piece could score in the bottom row. Many robots used one roller end effector and a wrist to handle both.
+- **2025 Reefscape.** Coral went in the trough at L1 or on branches at L2 through L4. A roller end effector on an elevator could angle coral onto a branch. Some robots used the same rollers to remove and score algae.
 
 ## 3.5 Placing precisely
 
-Shooting rewards range. Placing rewards precision: a piece has to land on a peg or branch only a few inches wide. Three things make that possible:
+A peg or branch may be only a few inches wide. Three things have to line up.
 
 1. **Line up the robot.** Drivers can't see the goal well from across the field. Many teams **auto-align**: the robot drives itself to the scoring position using AprilTags on the field ([Vision](/docs/vision)).
 2. **Reach the same pose every time.** The elevator, arm, and wrist have to settle at the same height and angle on every cycle. That is a tuning job ([Five Mechanisms to Tune](/docs/mechanisms/control-types)).

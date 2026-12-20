@@ -1,14 +1,11 @@
 ---
 title: CTRE Control Modes
-description: A practical guide to closed-loop tuning of Kraken X60 and X44 motors on Phoenix 6, covering voltage and torque-current control for the five most common FRC mechanisms.
+description: Tune Kraken X60 and X44 motors in Phoenix 6 for flywheels, turrets, arms, elevators, and deployments.
 ---
 
-The team uses the CTRE ecosystem with [Phoenix 6](https://v6.docs.ctr-electronics.com/en/stable/) and Pro-licensed devices. Our default is torque-current (FOC) control. This guide explains why, and how to tune every common mechanism in either mode.
+Team 2702 uses [Phoenix 6](https://v6.docs.ctr-electronics.com/en/stable/) with Pro-licensed devices. We usually tune in **torque-current** mode, where we ask for motor torque in stator amps. **Voltage** mode works with or without Pro.
 
-<Callout title="New to closed-loop tuning?">
-  Read [Foundations](/docs/guides/ctre/foundation) first. Every mechanism page builds on the gain model,
-  `StaticFeedforwardSign`, and the tuning workflow described there.
-</Callout>
+New to tuning? Start with [Foundations](/docs/guides/ctre/foundation). At the robot, jump to [Tuning Procedures](/docs/guides/ctre/procedures) and choose your mechanism.
 
 ## How this guide is organized
 
@@ -16,12 +13,12 @@ The team uses the CTRE ecosystem with [Phoenix 6](https://v6.docs.ctr-electronic
   <Card
     title="Tuning Procedures"
     href="/docs/guides/ctre/procedures"
-    description="Every step-by-step procedure, by mechanism and output family. Start here if you just need to tune something."
+    description="Jump to a procedure or print it for practice."
   />
   <Card
     title="Foundations"
     href="/docs/guides/ctre/foundation"
-    description="Output families, gain slots, feedforward first, profiled vs. simple control, and the tuning workflow."
+    description="Choose units, estimate feedforward, and tune feedback."
   />
   <Card
     title="Motion Magic Expo"
@@ -36,12 +33,12 @@ The team uses the CTRE ecosystem with [Phoenix 6](https://v6.docs.ctr-electronic
   <Card
     title="Voltage Control"
     href="/docs/guides/ctre/voltage"
-    description="Flywheel, turret, arm, elevator, and linear deployment tuning in Volts."
+    description="Tune each mechanism in volts, starting with SysId."
   />
   <Card
     title="Torque-Current Control"
     href="/docs/guides/ctre/torque-current"
-    description="The same mechanisms tuned in Amps with TorqueCurrentFOC requests."
+    description="Tune each mechanism in stator amps with TorqueCurrentFOC requests."
   />
   <Card
     title="Choosing a Control Mode"
@@ -51,12 +48,8 @@ The team uses the CTRE ecosystem with [Phoenix 6](https://v6.docs.ctr-electronic
   <Card
     title="Swerve Tuning"
     href="/docs/guides/swerve"
-    description="The team's procedure for steer and drive gains, slip current, and wheel radius, tuned on the carpet."
+    description="The team's procedure for steer and drive gains, stator current at wheel slip, and wheel radius, tuned on the carpet."
   />
 </Cards>
 
-<Callout type="warn">
-  Based on the Phoenix 6 API as of 2026, including `GravityArmPositionOffset` and built-in gain scheduling. Parameter
-  names and config locations occasionally change between releases, so check against the current CTRE documentation
-  and API reference.
-</Callout>
+These examples use the [2026 Phoenix 6 Java API](https://api.ctr-electronics.com/phoenix6/stable/java/). Check your installed version before using features such as `GravityArmPositionOffset` or gain scheduling.

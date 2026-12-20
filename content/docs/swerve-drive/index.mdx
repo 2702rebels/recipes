@@ -1,11 +1,11 @@
 ---
 title: Swerve Drive
-description: How a swerve drivetrain works. Its parts and what each one does, the kinematics math, module control, gearing and traction, and why it replaced tank and mecanum drives.
+description: Learn how swerve works, from the parts inside a module to the math behind steering and acceleration.
 ---
 
-This section explains how a **swerve drive** works. Each of its four wheels sits in a **module** that both spins the wheel and turns it to point anywhere. Pointing all four wheels the right way lets the robot move in any direction, and turn at the same time or not at all. Its direction of travel and the way it faces are independent. A drivetrain that can do this is called **holonomic** ([§1.1](/docs/swerve-drive/drivetrains#11-what-a-drivetrain-has-to-do)). Swerve is the drivetrain most competitive FRC teams use today.
+A **swerve drive** lets the robot move sideways while facing a scoring target. Each wheel sits in a **module** with one motor to spin it and another to steer it. Coordinating the modules lets the robot choose its direction of travel and heading independently.
 
-The section starts with why teams moved to swerve from older drivetrains, then takes a module apart, works through the math that turns a joystick input into four wheel commands, and ends with how gearing and traction set the robot's speed. The team's on-carpet tuning procedure is a separate page: [Swerve Tuning](/docs/guides/swerve).
+Choosing a drivetrain? Start with [Why Swerve](/docs/swerve-drive/drivetrains). If your robot already drives, use [Swerve Tuning](/docs/guides/swerve) for our on-carpet procedure.
 
 <Callout title="What you need">
   High-school algebra and a little trigonometry (sine, cosine, and the angle of a vector). Vectors and one matrix
@@ -13,8 +13,6 @@ The section starts with why teams moved to swerve from older drivetrains, then t
 </Callout>
 
 ## Where to start
-
-Read the pages in order. Each one builds on the one before.
 
 <Cards>
   <Card
@@ -40,7 +38,7 @@ Read the pages in order. Each one builds on the one before.
   <Card
     title="5. Speed, Acceleration, and Traction"
     href="/docs/swerve-drive/performance"
-    description="How gear ratio, wheel size, weight, and current limits set top speed, acceleration, and the current at which wheels slip."
+    description="Compare drive ratios and estimate the stator current at wheel slip."
   />
 </Cards>
 
@@ -49,11 +47,11 @@ Read the pages in order. Each one builds on the one before.
 | Idea | One-line summary | Page |
 |:---|:---|:---|
 | Holonomic | A swerve robot controls $x$, $y$, and heading separately. A tank robot has to turn to change direction. | [Why Swerve](/docs/swerve-drive/drivetrains#11-what-a-drivetrain-has-to-do) |
-| Full traction in every direction | Mecanum wheels also move sideways, but push through rollers. Swerve turns the whole tread to face the direction of travel. | [Why Swerve](/docs/swerve-drive/drivetrains#15-what-swerve-gives-you) |
-| Absolute encoder | The steer motor's own encoder forgets where the wheel points at power-up. The absolute encoder doesn't. | [Anatomy of a Swerve Drive](/docs/swerve-drive/anatomy#23-the-absolute-encoder) |
-| One formula per module | Each module moves with the robot's center plus the turn rate times its distance from the center, turned 90°. | [Swerve Kinematics](/docs/swerve-drive/kinematics#32-one-module) |
-| Field-relative | Rotate the driver's request by the gyro heading, so "up the stick" is always "up the field". | [Swerve Kinematics](/docs/swerve-drive/kinematics#34-field-relative-driving) |
+| Traction | Mecanum wheels also move sideways, but push through rollers. Swerve turns the whole tread to face the direction of travel. | [Why Swerve](/docs/swerve-drive/drivetrains#15-what-swerve-gives-you) |
+| Absolute encoder | A steering-axis encoder resolves the wheel direction at startup, even when several directions share a rotor angle. | [Anatomy of a Swerve Drive](/docs/swerve-drive/anatomy#23-the-absolute-encoder) |
+| One formula per module | Add the chassis translation and the module's velocity around the center as vectors. | [Swerve Kinematics](/docs/swerve-drive/kinematics#32-one-module) |
+| Field-relative | Rotate the field request by the negative of the robot heading, so "up the stick" is always "up the field". | [Swerve Kinematics](/docs/swerve-drive/kinematics#34-field-relative-driving) |
 | Desaturate, don't clip | If one module is asked to go too fast, slow every module by the same factor so the robot keeps its direction. | [Swerve Kinematics](/docs/swerve-drive/kinematics#35-desaturation) |
 | Never turn more than 90° | Reverse the wheel and turn the short way instead. | [Commanding the Modules](/docs/swerve-drive/module-control#42-never-turn-more-than-90) |
-| Gearing is a trade | A faster ratio raises top speed but lowers acceleration. The best one depends on how far the robot usually sprints. | [Speed, Acceleration, and Traction](/docs/swerve-drive/performance#54-choosing-a-gear-ratio) |
+| Gearing is a trade | A faster ratio raises top speed but gives less wheel torque per stator amp. The best one depends on how far the robot usually sprints. | [Speed, Acceleration, and Traction](/docs/swerve-drive/performance#54-choosing-a-gear-ratio) |
 | Slip current | The **stator** current at which the treads break loose. Above it, more current only spins the wheels. | [Speed, Acceleration, and Traction](/docs/swerve-drive/performance#53-slip-current) |

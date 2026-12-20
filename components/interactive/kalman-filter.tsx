@@ -122,7 +122,7 @@ export const KalmanFilter1D = () => {
           unit="%"
         />
         <Readout
-          label="Gain, steady"
+          label="Gain, last measurement"
           value={fmt(kf.gain[kf.gain.length - 1], 2)}
         />
         <Readout

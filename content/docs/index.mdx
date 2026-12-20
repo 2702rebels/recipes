@@ -1,64 +1,66 @@
 ---
 title: Welcome
-description: Team 2702's reference for FRC best practices, recipes, and training material.
+description: Team 2702's guides to programming, testing, and tuning an FRC robot.
 ---
 
-This site collects the practices and patterns Team 2702 (Rebels) relies on: how we write robot code, how we tune mechanisms, and the training material we use to bring new members up to speed. Much of it is specific to our setup (CTRE Phoenix 6 with Pro-licensed Krakens), but most of it applies to any team.
+New to the team? Try the [training exercises](/docs/training) in your browser. At the robot, pick a [tuning procedure](/docs/guides/ctre/procedures) or go straight to [Swerve Tuning](/docs/guides/swerve).
+
+Our tuning examples use Phoenix 6 and Kraken motors. Check your hardware, units, and licenses before using our settings.
 
 <Cards>
   <Card
     title="Software Practices"
     href="/docs/practices/software"
-    description="How we approach robot software: keep it simple, learn from others, standardize."
+    description="Start small, test on the field, and learn from other teams' code."
   />
   <Card
     title="CTRE Control Modes"
     href="/docs/guides/ctre"
-    description="Closed-loop tuning for flywheels, turrets, arms, elevators, and deployments, in Volts and Amps."
+    description="Choose voltage or torque-current control for a Kraken X60 or X44."
   />
   <Card
     title="Tuning Procedures"
     href="/docs/guides/ctre/procedures"
-    description="Jump straight to the step-by-step tuning procedure for your mechanism."
+    description="Find and print the steps for your mechanism."
   />
   <Card
     title="Robot Mechanisms"
     href="/docs/mechanisms"
-    description="How a robot breaks down into subsystems: intakes, shooters, end effectors, elevators, arms, and the superstructure."
+    description="Follow a game piece from the intake to the scoring mechanism."
   />
   <Card
     title="Homing and Zeroing"
     href="/docs/homing"
-    description="How a robot finds where its mechanisms are at power-up: hard stops, encoders, hall effect sensors, and two-encoder turrets."
+    description="Find a mechanism's starting position with stops, sensors, or encoders."
   />
   <Card
     title="Vision"
     href="/docs/vision"
-    description="How a robot finds itself on the field with a camera: AprilTags, PnP solving, and calibration."
+    description="Use AprilTags and a calibrated camera to estimate the robot's pose."
   />
   <Card
     title="Object Detection"
     href="/docs/object-detection"
-    description="Finding game pieces with a camera: when it's worth it, the detection pipeline, color thresholds, and trained neural networks."
+    description="Find game pieces with color thresholds or a trained detector."
   />
   <Card
     title="Localization"
     href="/docs/localization"
-    description="How a robot tracks its pose: odometry, Kalman filters, WPILib's pose estimators, and factor graphs with GTSAM."
+    description="Combine wheel, gyro, and vision measurements to track position and heading."
   />
   <Card
     title="Swerve Drive"
     href="/docs/swerve-drive"
-    description="How a swerve drivetrain works: its parts, the kinematics math, module control, gearing, and why it replaced tank and mecanum."
+    description="Turn a driver command into four wheel speeds and angles, then choose gearing for your robot."
   />
   <Card
     title="Training"
     href="/docs/training"
-    description="Guided material for new members. Work in progress."
+    description="Try three exercises in your browser. No robot required."
   />
   <Card
     title="Contributing"
     href="/docs/contributing"
-    description="How to add a recipe, write math, and build interactive components."
+    description="Add a recipe, write equations, or build a simulator."
   />
 </Cards>

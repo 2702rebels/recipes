@@ -1,24 +1,22 @@
 ---
 title: Software Practices
-description: Common themes that apply to robot software development.
+description: How Team 2702 decides what to build, what to reuse, and when to stop tuning.
 ---
-
-Not every practice here is universal (some reflect Team 2702's own needs), but most are general enough to help any team.
 
 ## Less is more
 
-Don't overcomplicate your code. Start simple, and add complexity in small steps based on what field testing tells you.
+Start with the simplest behavior you can test. Use WPILib and vendor libraries when they already solve the problem. Add custom code when a test shows what you still need.
 
-Use the components provided by WPILib and the vendor libraries. Write custom code only when no suitable solution exists.
-
-Know when to draw the line: no premature optimization. Once a solution is good enough, move on to other problems, and optimize later if time allows.
+1. **Define success.** For an intake, that might mean picking up one game piece and stopping it at the sensor.
+2. **Test one change at a time.** Log the motor command and sensor state. If a pickup fails, check whether the sensor saw the piece and when the command stopped.
+3. **Stop when the behavior is reliable.** Spend the next practice session on the issue that costs the team the most time on the field.
 
 ## Steal from the best, invent the rest
 
-Don't blindly copy-paste other teams' code. It may have bugs or behave in ways you don't expect. Use it for inspiration, but make sure you fully understand what it does and why.
+Study how another team solved a similar problem. Identify the assumptions behind its code. Which way is positive? What units does it use? What happens if a sensor never trips?
 
-Write your own version after studying someone else's. It tests your understanding and helps you avoid their pitfalls.
+Explain the behavior to a teammate, then write your own version and test it on your hardware. That gives you a chance to catch a mismatch before it moves a mechanism.
 
 ## Control modes
 
-The team has standardized on the CTRE ecosystem, using [Phoenix 6](https://v6.docs.ctr-electronics.com/en/stable/) with Pro-licensed devices. The recommended default is torque-current (FOC) control. See [CTRE Control Modes](/docs/guides/ctre) for a full guide.
+Team 2702 uses [Phoenix 6](https://v6.docs.ctr-electronics.com/en/stable/) with Pro-licensed devices. We usually start with torque-current control using field-oriented control (FOC). For swerve steering we use voltage. See [Choosing a Control Mode](/docs/guides/ctre/selection) for recommendations by mechanism.

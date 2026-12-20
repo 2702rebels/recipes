@@ -3,14 +3,14 @@ title: Tuning Procedures
 description: Every tuning procedure in the guide, by mechanism and output family.
 ---
 
-Pick your mechanism and output family to jump straight to its step-by-step procedure. Voltage procedures are shown in teal and torque-current procedures in violet, here and on every page.
+Choose a mechanism below. **Teal** procedures use volts. **Violet** procedures use torque-producing stator amps and require Phoenix Pro. If you're unsure which to choose, see [Choosing a Control Mode](/docs/guides/ctre/selection).
 
 <ProcedureIndex />
 
 ## Before you start
 
-Every procedure assumes the [general tuning workflow](/docs/guides/ctre/foundation#15-general-tuning-workflow): set mechanism units first, choose `StaticFeedforwardSign` for the request you'll use, and get the feedforwards right before adding kP. If you're not sure which output family to use, see [Choosing a Control Mode](/docs/guides/ctre/selection).
+Follow the [general tuning workflow](/docs/guides/ctre/foundation#15-general-tuning-workflow). Check the sensor direction, zero, and travel limits. Set stator and supply current limits. Confirm that a known move reads correctly in mechanism units before entering gains.
 
 ## Printing procedures for the practice field
 
-Each procedure panel has a **Print** button that prints just that procedure. On the Voltage Control and Torque-Current Control pages, **Print all procedures on this page** prints every procedure there, one per sheet. Turn on background graphics in the print dialog to keep the panel colors and step numbers.
+Use **Print** on a panel to take just that procedure to the robot. On [Voltage Control](/docs/guides/ctre/voltage) and [Torque-Current Control](/docs/guides/ctre/torque-current), **Print all procedures on this page** starts each procedure on a new sheet. Enable background graphics in the print dialog to keep the panel colors and step numbers.

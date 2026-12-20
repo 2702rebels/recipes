@@ -197,7 +197,7 @@ const SawtoothView = ({ h, angle }: { h: Homing; angle: number }) => {
 /**
  * Homing a turret with a hall effect sensor and the rotor angle. The sensor sees a magnet on the turret gear and narrows
  * the turret angle to a window of a few degrees. The motor's absolute rotor angle, which repeats every rotor turn, picks
- * the exact angle inside it. Works as long as the window is narrower than one rotor turn of turret travel.
+ * one angle in the window if it is narrower than one rotor turn of turret travel. Assumes one window in the travel.
  */
 export const HallHoming = () => {
   const [angle, setAngle] = useState(DEFAULT_ANGLE);
@@ -214,14 +214,13 @@ export const HallHoming = () => {
 
   let status: string;
   if (!triggered) {
-    status =
-      "The sensor doesn't see the magnet, so the turret isn't homed. Flash the LEDs and keep it from aiming until someone turns it over the sensor.";
+    status = "The sensor doesn't see the magnet. Keep aiming disabled until the turret has a valid reference.";
   } else if (solution.ambiguous) {
     const choice =
       Math.abs(rotorError) < 1e-6
         ? "happens to be right here, but the code can't know that"
         : `is ${fmt(Math.abs(rotorError), 3)}° off`;
-    status = `The window is wider than one rotor turn (${fmt(per, 3)}°), so ${solution.inWindow.length} turret angles in the window give this rotor reading. Taking the one nearest home, ${fmt(solution.angle, 3)}°, ${choice}.`;
+    status = `The window spans at least one rotor turn (${fmt(per, 3)}°). In this window, ${solution.inWindow.length} turret angles give this rotor reading. Taking the one nearest home, ${fmt(solution.angle, 3)}°, ${choice}.`;
   } else if (!hallWindowFits(h)) {
     status = `Unsafe: the window isn't narrower than one rotor turn (${fmt(per, 3)}°). At this turret angle only one angle in the window gives the rotor reading, ${fmt(solution.angle, 3)}° from home. Nearer the window's edges two do, and the answer can be a whole rotor turn off. Narrow the window or lower the gear ratio.`;
   } else {
@@ -293,11 +292,10 @@ export const HallHoming = () => {
         {status}
       </p>
       <p className="text-xs text-fd-muted-foreground">
-        The sawtooth is the rotor&apos;s absolute angle, which the motor reads exactly but which repeats every{" "}
-        {fmt(per, 3)}° of turret travel. The dashed line is the rotor reading, and each dot is a turret angle that gives
-        it. The shaded band is where the sensor sees the magnet. Home is calibrated once by recording the rotor angle
-        with the turret exactly at home. The model ignores backlash between the rotor and the turret, which adds to the
-        window, and treats the window as the same from both directions.
+        Rotor angle repeats every {fmt(per, 3)}° of turret travel. Each dot on the dashed line marks a possible angle.
+        The sensor sees the magnet inside the shaded band. This model assumes one home window in the full travel,
+        centered on the calibrated home angle. It ignores backlash, sensor noise, and differences between approach
+        directions.
       </p>
     </Widget>
   );

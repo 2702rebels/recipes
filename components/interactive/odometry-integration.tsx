@@ -384,7 +384,7 @@ export const OdometryIntegration = () => {
           color: m.color,
         }))}
         markers={progress < 1 ? [{ x: sim.distance[i] }] : []}
-        xMax={DISTANCE}
+        xMax={sim.distance[last]}
         yMax={yMax}
         xLabel="Distance driven (m)"
         yLabel="Position error (cm)"
@@ -393,12 +393,12 @@ export const OdometryIntegration = () => {
 
       <div className="grid grid-cols-2 gap-3">
         <Readout
-          label="Start of step, after 5 m"
+          label={`Start of step, after ${fmt(sim.distance[last], 4)} m`}
           value={fmt(sim.error.euler[last] * 100)}
           unit="cm"
         />
         <Readout
-          label="Pose exponential, after 5 m"
+          label={`Pose exponential, after ${fmt(sim.distance[last], 4)} m`}
           value={fmt(sim.error.exp[last] < 1e-9 ? 0 : sim.error.exp[last] * 100, 2)}
           unit="cm"
         />

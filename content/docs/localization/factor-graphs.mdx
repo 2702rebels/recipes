@@ -1,33 +1,32 @@
 ---
 title: Factor Graphs and GTSAM
-description: Localization by solving for the recent trajectory at once. Factor graphs, factors for odometry, gyro, and tag corners in pixels, robust losses for bad measurements, and running GTSAM on an FRC robot.
+description: Fit a path to odometry, gyro readings, and tag corners. See how a smoother handles delayed or faulty measurements.
 ---
 
 <Callout type="warn" title="Advanced and experimental">
-  This page is advanced material. Using GTSAM on an FRC robot is experimental as of September 2026. Don't use it on a
-  competition robot unless you already have deep experience with factor graphs and GTSAM. For competition, use the
-  [WPILib pose estimator](/docs/localization/wpilib-estimator).
+  For competition, start with the [WPILib pose estimator](/docs/localization/wpilib-estimator). As of September 2026,
+  Team 100's Java integration is experimental. Use it on a robot only if you can test and maintain the solver.
 </Callout>
 
-A **factor graph** solves for the robot's whole recent trajectory at once, instead of updating one pose step by step. Each measurement becomes a **factor**, a soft constraint on one or more poses, and a solver finds the trajectory that fits all of them best. GTSAM (Georgia Tech Smoothing and Mapping) is the best-known library for this. In short:
+Imagine a camera frame arrives late. It shows the robot passing a tag half a second ago. A **smoother** can use that observation to revise the path both before and after the frame.
 
-1. **The live estimate is not magic.** With Gaussian noise and no outliers, the newest pose from a factor graph matches a Kalman filter exactly.
-2. **The gains come from what you can put in the graph.** Tag corners in pixels instead of a solved pose, measurements at their true capture time, robust losses for bad measurements, and extra unknowns such as gyro drift or the camera mount.
-3. **It costs complexity.** A native library, solver time that varies from loop to loop, and many more ways to get it wrong. Most teams should get the [WPILib estimator](/docs/localization/wpilib-estimator) working well first.
+A **factor graph** describes the problem. Each measurement becomes a **factor**, a constraint on one or more poses. A solver finds the path that best fits those constraints. [GTSAM](https://gtsam.org/) (Georgia Tech Smoothing and Mapping) provides the tools to build and solve these graphs.
+
+The main benefit is flexibility. You can use individual tag corners, account for bad measurements, or estimate gyro drift. The cost is a native library, variable solve times, and more assumptions to check.
 
 This page assumes you have read [Kalman Filters](/docs/localization/kalman-filters). The PnP refinement on [Pose Estimation §4.4.2](/docs/vision/pose-estimation#442-refinement-minimizing-reprojection-error) is the same kind of solve, on a smaller problem.
 
 ## 4.1 Filtering vs. smoothing
 
-A **filter** keeps only the current pose. When a measurement arrives, it updates that pose and forgets the past. Every decision is final.
+A **filter** estimates the current pose from measurements so far. A basic Kalman filter carries the current estimate and its uncertainty into the next step.
 
 A **smoother** keeps a history of poses. When a measurement arrives, it re-solves the history. A measurement at 10 s can change the estimate at 9 s, and the change carries forward to now.
 
-For a linear model with Gaussian noise, the two give the **same current pose**. The smoother's extra history only improves the past. It helps the present when the problem is not like that:
+With the same linear model, Gaussian noise, prior, and measurements, an exact smoother and a Kalman filter give the **same current estimate**. Smoothing can improve earlier estimates. On a real robot, keeping recent poses also helps with these cases.
 
 - **Nonlinear models.** An extended Kalman filter linearizes once, at the estimate it had then, and never revisits it. A smoother re-linearizes around its improved estimate each time it solves, like the iterations of a PnP solver.
-- **Delayed measurements.** A measurement is attached to the pose at its capture time. There is no need to rewind and replay odometry.
-- **Outliers.** A robust loss ([§4.4](#44-robust-losses)) can decide, after more measurements arrive, that an earlier one was bad, and undo its effect.
+- **Delayed measurements.** Attach a measurement to the pose at capture time if that time is still in the graph.
+- **Outliers.** A robust loss ([§4.4](#44-robust-losses)) can reduce the weight of a reading that looked plausible until more measurements arrived.
 - **Unknowns that are not the pose.** Gyro drift rate, camera mount, tag positions. The smoother estimates them from all the data together.
 
 ## 4.2 What a factor graph is
@@ -37,7 +36,7 @@ For a linear model with Gaussian noise, the two give the **same current pose**. 
 A factor graph has two kinds of nodes:
 
 - **Variables** (circles) are the unknowns: the robot's pose at each moment you care about, and anything else you want to estimate.
-- **Factors** (squares) are measurements. Each one connects the variables it depends on and says how much it dislikes each possible value of them.
+- **Factors** (squares) are measurements. Each connects the variables it depends on and assigns a cost to their disagreement with the measurement.
 
 Each factor $i$ has a **residual** $r_i$, the difference between what it measured and what the variables predict. It also has a **noise model**, a covariance $\Sigma_i$ saying how big that difference normally is. The solver finds the variables $X$ that minimize the total:
 
@@ -45,29 +44,29 @@ $$
 X^\ast = \arg\min_X \sum_i \left\lVert r_i(X) \right\rVert^2_{\Sigma_i}, \qquad \lVert r \rVert^2_{\Sigma} = r^\top \Sigma^{-1} r
 $$
 
-Each residual is divided by its own standard deviation, so a 2-pixel corner error and a 2 cm odometry error are compared fairly. With Gaussian noise, the minimum is the most likely trajectory given all the measurements.
+For independent components, divide each error by its standard deviation before squaring it. A 2-pixel error with 1 pixel of noise then costs as much as a 2 cm error with 1 cm of noise. The matrix form also handles correlated components. With independent Gaussian factors and a prior, minimizing the cost gives the most probable trajectory under the model.
 
-The residuals are nonlinear in the poses, so the solver works in steps. It linearizes, solves a linear system, updates the poses, and repeats: Gauss–Newton or Levenberg–Marquardt, as on [Pose Estimation §4.4.2](/docs/vision/pose-estimation#442-refinement-minimizing-reprojection-error). Each factor only touches a few variables, so the linear system is **sparse**: mostly zeros. That is what makes solving hundreds of poses fast enough for a robot.
+The residuals are nonlinear in the poses, so the solver works in steps. It linearizes, solves a linear system, updates the poses, and repeats: Gauss–Newton or Levenberg–Marquardt, as on [Pose Estimation §4.4.2](/docs/vision/pose-estimation#442-refinement-minimizing-reprojection-error). Each factor only touches a few variables, so the linear system is **sparse**: mostly zeros. A solver can skip much of that work. Measure solve times on your hardware.
 
 ## 4.3 Factors for an FRC robot
 
 | Factor | Connects | Measures | In GTSAM |
 |:---|:---|:---|:---|
 | **Prior** | One pose | The starting pose, or any pose you know (for example after a reset) | `PriorFactor<Pose2>` |
-| **Odometry** | Two poses in a row | The twist between them, from the kinematics ([Localization Basics §1.2](/docs/localization/basics#12-odometry-step-by-step)) | `BetweenFactor<Pose2>` |
+| **Odometry** | Two poses in a row | The relative pose obtained by integrating the wheel twist ([Localization Basics §1.2](/docs/localization/basics#12-odometry-step-by-step)) | `BetweenFactor<Pose2>` |
 | **Gyro** | One pose, or two in a row | The heading, or the change in heading | A rotation prior, or a between factor on heading only |
 | **Tag corner** | One pose | Where one tag corner appeared in the image, in pixels | `PlanarProjectionFactor1` |
 
 The tag-corner factor is the important one. It predicts where a known corner on the field should appear in the image, from the robot's pose, the camera mount, and the calibration. Its residual is the difference from where the detector found the corner, in pixels. Its noise model is in pixels too: about one pixel, from [AprilTags §3.3](/docs/vision/apriltags#33-how-a-detector-finds-tags).
 
-This changes how vision uncertainty is handled. With a whole-pose measurement, you guess a standard deviation for $x$, $y$, and $\theta$ ([WPILib Pose Estimators §3.4](/docs/localization/wpilib-estimator#34-choosing-standard-deviations)). With corner factors, the solver works out the uncertainty from the geometry. Range to a tag is measured well, and the sideways angle is not, so one tag gives a curved, crescent-shaped cloud of likely poses around it. The scatter on [Pose Estimation §4.5](/docs/vision/pose-estimation#45-many-tags-one-solve) shows the same shape. The factor graph gets it without any tuning.
+A [whole-pose measurement](/docs/localization/wpilib-estimator#34-choosing-standard-deviations) needs three standard deviations. Corner factors instead use the tag geometry. With one tag, a sideways shift and a turn can produce nearly the same image. That gives the [curved spread of poses](/docs/vision/pose-estimation#45-many-tags-one-solve). You still need realistic corner noise, an accurate field layout, and a calibrated camera.
 
-It also changes the [single-tag ambiguity](/docs/vision/pose-estimation#443-the-planar-ambiguity). There is no separate PnP solve that has to pick one of two answers. The corners are fit together with odometry and the gyro, starting from the current estimate. The second solution is far from where odometry says the robot is, so the solver normally doesn't go there.
+It also changes the [single-tag ambiguity](/docs/vision/pose-estimation#443-the-planar-ambiguity). There is no separate PnP solve that has to pick one of two answers. The corners are fit together with odometry and the gyro, starting from the current estimate. Good odometry and gyro readings favor the correct solution. A poor starting estimate can still lead the solver to the wrong one.
 
-`PlanarProjectionFactor1` was written for FRC: a robot on the floor (a `Pose2`), a fixed field map, and fiducial markers. It has two variants that estimate more:
+GTSAM's [planar projection factors](https://borglab.github.io/gtsam/planarprojectionfactor/) assume the robot moves on a plane. `PlanarProjectionFactor1` estimates only the robot's `Pose2`. Two variants add unknowns.
 
 - **`PlanarProjectionFactor2`** also treats the corner's position on the field as unknown. With a strong prior from the layout, it can absorb small tag placement errors ([Relative vs. Global Positioning §2.3](/docs/vision/positioning#23-field-layout-errors-bias-vs-spread)).
-- **`PlanarProjectionFactor3`** also treats the camera mount and the calibration as unknown. It can refine the camera's pose on the robot from driving data ([Camera Calibration §5.5](/docs/vision/calibration#55-extrinsics-where-the-camera-is-on-the-robot)).
+- **`PlanarProjectionFactor3`** fixes the corner's field position and estimates the camera mount and calibration alongside the robot pose. It can refine the camera's pose on the robot from driving data ([Camera Calibration §5.5](/docs/vision/calibration#55-extrinsics-where-the-camera-is-on-the-robot)).
 
 Adding unknowns needs enough data to pin them down. Estimate the camera mount from a dedicated practice run with many tags in view, then fix it for matches.
 
@@ -81,7 +80,7 @@ A squared residual grows fast. A corner that is 20 pixels off costs 400 times as
 | **Huber** | $k \lvert u \rvert - k^2/2$, for $\lvert u \rvert > k$ | $k / \lvert u \rvert$: smaller, but never zero |
 | **Cauchy** | $\tfrac{c^2}{2} \log\!\left(1 + (u/c)^2\right)$ | $1 / \left(1 + (u/c)^2\right)$: close to zero for large errors |
 
-The usual constants are $k = 1.345$ and $c = 2.3849$. They keep 95% of the accuracy of least squares when there are no outliers. The solver applies a loss by re-weighting each factor by its current weight and solving again. A measurement that disagrees with everything else ends up with a weight near zero, even if it looked fine when it arrived.
+The widget uses $k = 1.345$ and $c = 2.3849$. These choices give roughly 95% statistical efficiency for a scalar location estimate with Gaussian noise. That comparison concerns variance across repeated trials. It doesn't guarantee a particular pose accuracy. As the solver iterates, it recomputes the weights from the latest residuals.
 
 In GTSAM, wrap the noise model: `noiseModel::Robust::Create(noiseModel::mEstimator::Cauchy::Create(c), pixelNoise)`.
 
@@ -95,7 +94,7 @@ The widget uses the one-axis robot from [Kalman Filters §2.2](/docs/localizatio
 
 <FactorGraphSmoother />
 
-At the defaults (Cauchy loss, three bad measurements, no gate, no shove):
+Keep three bad readings and no shove. Start with the default Cauchy loss and no gate, then compare RMS errors.
 
 | Setup | Kalman filter, RMS | Smoother live, RMS | Smoother hindsight, RMS |
 |:---|:---|:---|:---|
@@ -104,18 +103,18 @@ At the defaults (Cauchy loss, three bad measurements, no gate, no shove):
 | Cauchy | 14.5 cm | 4.0 cm (worst 26 cm) | 4.6 cm |
 | Cauchy, filter with 3σ gate | 3.6 cm | 4.0 cm | 4.6 cm |
 
-Things to try:
+Try these settings in order.
 
-- **Least squares.** The live smoother and the Kalman filter are identical, as [§4.1](#41-filtering-vs-smoothing) says. The hindsight solve is worse: without a robust loss, smoothing just spreads the bad measurements over the past.
-- **Cauchy.** The bad measurements end up with weights of 0.03 to 0.05. Three in a row still pull the live estimate by up to 26 cm, because right after the gap there is little to compare them with. The next good measurement outvotes them, and the solver undoes their effect within one step.
-- **Turn on the 3σ gate.** The filter now does as well as the smoother, or a little better. A simple gate is a good defense against outliers when the model is right.
-- **Set bad measurements to 0, keep the gate, and turn on the shove.** The gated filter rejects the good measurements after the shove, because they disagree with its prediction. Its RMS error rises to 18.6 cm. The live smoother gets 10.1 cm with Cauchy, and 7.9 cm with least squares. A robust loss also distrusts a real change at first, but it still listens a little, and many measurements in a row win.
+1. **Choose least squares.** The live smoother and the Kalman filter agree, as [§4.1](#41-filtering-vs-smoothing) predicts. The hindsight solve spreads the effect of the bad readings over earlier poses.
+2. **Switch to Cauchy.** The bad readings end up with weights of 0.03 to 0.05. Three in a row still pull the live estimate by up to 26 cm. It recovers when the next good measurement arrives.
+3. **Turn on the 3σ gate.** The filter rejects all three outliers and beats the live smoother by about 0.4 cm RMS.
+4. **Set bad measurements to 0, keep the gate, and turn on the shove.** The filter rejects 24 good readings after the shove at 14 s. It finally accepts one at 16.4 s. Its RMS error rises to 18.6 cm. The live smoother gets 10.1 cm with Cauchy and 7.9 cm with least squares.
 
-The lesson is not that smoothers always win. In one dimension with a good model, a gated Kalman filter is hard to beat. What a factor graph adds is room for more of the real problem: pixel measurements, the true capture time, extra unknowns, and robust losses that don't lock you out.
+A gate can reject a good reading as easily as a bad one if the prediction is wrong. A robust loss still gives surprising readings some weight, though that can slow recovery after a real shove.
 
 ## 4.6 GTSAM in practice
 
-GTSAM is a C++ library with Python bindings (`pip install gtsam`, version 4.3.0 as of September 2026). The parts used for localization:
+GTSAM is a C++ library with Python bindings (`pip install gtsam`, [version 4.3.0](https://pypi.org/project/gtsam/4.3.0/)). The parts used for localization:
 
 | Class | What it does |
 |:---|:---|
@@ -139,7 +138,7 @@ GTSAM has no official Java bindings. Team 100 has built Java bindings on Java's 
   at the 2027 control system (SystemCore) and needs Java 25. Expect the API to change.
 </Callout>
 
-The example localizer, in outline:
+This Java sketch uses the community bindings. Supply initial guesses for both poses, the camera calibration, and the noise models.
 
 ```java
 NonlinearFactorGraph graph = new NonlinearFactorGraph();
@@ -157,15 +156,15 @@ Pose2 now = result.atPose2(Key.X(t1));
 Things the Team 100 work ran into:
 
 - **Solve time varies** from one update to the next. Run the solver outside the main robot loop, in its own thread, and use the latest result.
-- **GTSAM and WPILib must be built with the same Eigen version** (the matrix library both use). Mixing versions in one program can break in confusing ways.
-- **Native memory** is freed when Java's garbage collector gets to it, which may be late.
+- **Check Eigen compatibility.** Use matching versions of the matrix library when native libraries share Eigen types or symbols.
+- **Watch native memory.** If a wrapper relies on Java's `Cleaner`, cleanup can lag behind allocation.
 
 ### 4.6.2 Building the graph
 
 1. **Make one pose variable per odometry sample**, keyed by its timestamp. At 50 Hz with a 1 s window, that is 50 poses.
 2. **Add an odometry factor between each pair**, from the twist. Its noise grows with the distance driven ([Localization Basics §1.4](/docs/localization/basics#14-how-odometry-error-grows)).
-3. **Add a gyro factor on each pose**, with a small heading noise.
-4. **Add corner factors at the capture time.** If no pose exists at that exact time, add one there, with odometry factors to its neighbors. This is how the graph handles latency, with no replay.
+3. **Use each gyro reading once.** Add a heading factor if the odometry factor uses wheels alone. If you already used the gyro to replace the wheel turn, adding it again as independent evidence makes the solver too confident.
+4. **Add corner factors at the capture time.** If capture falls between two poses, split the odometry interval there. Replace the old factor with two shorter ones so the same motion counts only once.
 5. **Wrap vision noise models in a robust loss.** Keep the checks that are cheap and certain (off the field, wrong tag ID, too far) before the graph.
 6. **Update the smoother, and read the newest pose.** Pass it to the rest of the robot code. Read its covariance from `Marginals` if something needs to know how sure the estimate is.
 
@@ -174,7 +173,7 @@ Things the Team 100 work ran into:
 | Situation | Use |
 |:---|:---|
 | First season with vision, or limited time | WPILib's pose estimator with [good standard deviations and rejection](/docs/localization/wpilib-estimator#34-choosing-standard-deviations) |
-| The estimator works, but recovers too slowly or jitters | Tune gain and rate together ([§3.2.2](/docs/localization/wpilib-estimator#322-try-it-gain-rate-and-recovery)), and scale the vision standard deviations per measurement |
+| The estimator works, but recovers too slowly or jitters | Tune gain and rate together ([WPILib §3.2.2](/docs/localization/wpilib-estimator#322-try-it-gain-rate-and-recovery)), and scale the vision standard deviations per measurement |
 | You need extra states, such as a turret angle or a game piece position | A custom EKF or UKF with WPILib's `ExtendedKalmanFilter` or `UnscentedKalmanFilter` |
 | You want pixel-level fusion, estimated gyro drift or camera mounts, or robust handling of bad tags, and have someone to maintain it | A factor graph with GTSAM |
 

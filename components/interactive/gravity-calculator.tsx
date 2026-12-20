@@ -43,36 +43,24 @@ export const GravityCalculator = ({ mechanism: initial = "arm" }: GravityCalcula
   };
 
   const r = useMemo(() => {
-    const { kt, r: resistance } = MOTORS[motor][commutation];
+    const voltageMotor = MOTORS[motor][commutation];
+    const voltsPerNm = voltageMotor.r / (gear * voltageMotor.kt);
+    const statorAmpsPerNm = 1 / (gear * MOTORS[motor].foc.kt);
     // Torque at the mechanism that gravity applies (arm at horizontal, or elevator at any height).
     const gravityTorque = mass * G_ACCEL * length;
-    const kGAmps = gravityTorque / (gear * kt);
-    if (mechanism === "arm") {
-      // Inertia about the pivot: point mass at the CG, or a uniform rod whose CG is at half its length.
-      const inertia = shape === "point" ? mass * length ** 2 : (4 / 3) * mass * length ** 2;
-      const kAAmps = (2 * Math.PI * inertia) / (gear * kt);
-      return {
-        gravityTorque,
-        inertia,
-        kGAmps,
-        kGVolts: kGAmps * resistance,
-        kAAmps,
-        kAVolts: kAAmps * resistance,
-        kAAmpsPerRot: NaN,
-        kAVoltsPerRot: NaN,
-      };
-    }
-    const kAAmpsPerMeter = (mass * length) / (gear * kt);
-    const kAAmpsPerRot = (2 * Math.PI * mass * length ** 2) / (gear * kt);
+    // A uniform rod extends twice as far as its center of gravity. For an elevator, reflect the mass to the drum.
+    const inertia = mass * length ** 2 * (mechanism === "arm" && shape === "rod" ? 4 / 3 : 1);
+    const torquePerRotAccel = 2 * Math.PI * inertia;
+    const torquePerAccel = mechanism === "arm" ? torquePerRotAccel : mass * length;
     return {
       gravityTorque,
-      inertia: NaN,
-      kGAmps,
-      kGVolts: kGAmps * resistance,
-      kAAmps: kAAmpsPerMeter,
-      kAVolts: kAAmpsPerMeter * resistance,
-      kAAmpsPerRot,
-      kAVoltsPerRot: kAAmpsPerRot * resistance,
+      inertia,
+      kGAmps: gravityTorque * statorAmpsPerNm,
+      kGVolts: gravityTorque * voltsPerNm,
+      kAAmps: torquePerAccel * statorAmpsPerNm,
+      kAVolts: torquePerAccel * voltsPerNm,
+      kAAmpsPerRot: torquePerRotAccel * statorAmpsPerNm,
+      kAVoltsPerRot: torquePerRotAccel * voltsPerNm,
     };
   }, [mechanism, motor, commutation, mass, length, gear, shape]);
 
@@ -148,8 +136,8 @@ export const GravityCalculator = ({ mechanism: initial = "arm" }: GravityCalcula
           <thead>
             <tr className="border-b border-fd-border text-left text-xs text-fd-muted-foreground">
               <th className="py-2 pr-4 font-medium">Gain</th>
-              <th className="py-2 pr-4 font-medium">Voltage mode</th>
-              <th className="py-2 font-medium">Torque-current mode</th>
+              <th className="py-2 pr-4 font-medium">Voltage ({commutation === "foc" ? "FOC" : "trapezoidal"})</th>
+              <th className="py-2 font-medium">Torque-current (FOC)</th>
             </tr>
           </thead>
           <tbody className="font-mono tabular-nums">
@@ -184,20 +172,19 @@ export const GravityCalculator = ({ mechanism: initial = "arm" }: GravityCalcula
       <p className="text-sm text-fd-muted-foreground">
         {isArm ? (
           <>
-            kG = m·g·L / (G·k<sub>t</sub>) in Amps. The voltage-mode value is that current times R, the voltage needed
-            to push it at zero speed. kA uses an inertia of {fmt(r.inertia)} kg·m² about the pivot.
+            kG = m·g·L / (G·k<sub>t</sub>) in stator amps. kA uses an inertia of {fmt(r.inertia)} kg·m² about the pivot.
           </>
         ) : (
           <>
-            kG = m·g·r / (G·k<sub>t</sub>) in Amps, the same at every height. Pick the kA row that matches your{" "}
+            kG = m·g·r / (G·k<sub>t</sub>) in stator amps, the same at every height. Pick the kA row that matches your{" "}
             <code>SensorToMechanismRatio</code> units. The two differ by 2πr, the travel per drum turn.
           </>
         )}
       </p>
       <p className="text-xs text-fd-muted-foreground">
-        Starting estimates only. Ignores friction, cables, and the motor&apos;s own rotor inertia. Measured voltage-mode
-        values usually come out higher, because a warm motor and the wiring add resistance. Cross-check against SysId or
-        the bracketing test.
+        The commutation selector changes only the voltage column, which uses the selected motor constants for both
+        torque and resistance. Torque-current requests always use FOC. These estimates ignore friction, cables, heating,
+        and rotor inertia. Check them with SysId or the bracketing test.
       </p>
     </Widget>
   );

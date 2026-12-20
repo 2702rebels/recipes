@@ -50,12 +50,14 @@ export const EstimatorGain = () => {
   }, [stateStdDev, visionStdDev, visionRate]);
 
   const gain = wpilibGain(stateStdDev, visionStdDev);
-  // Time for the leftover fraction (1 - K)^n of an offset to fall to 10%.
-  const settle = Math.log(0.1) / Math.log(1 - gain) / visionRate;
+  // Count whole measurements until (1 - K)^n falls to 10% or less.
+  const settle = Math.ceil(Math.log(0.1) / Math.log1p(-gain)) / visionRate;
   const shoveIndex = s.t.findIndex((t) => t >= SHOVE.time);
   const toCm = (e: number[]) => s.t.map((t, i): [number, number] => [t, (e[i] - s.truth[i]) * 100]);
+  const wpilibError = toCm(wpilib.estimate);
+  const kalmanError = toCm(kf.estimate);
   const yMax = niceCeil(
-    Math.max(...wpilib.estimate.map((e, i) => Math.abs(e - s.truth[i]) * 100), SHOVE.size * 100 * 1.05)
+    Math.max(SHOVE.size * 100 * 1.05, ...[...wpilibError, ...kalmanError].map(([, e]) => Math.abs(e)))
   );
 
   return (
@@ -66,8 +68,8 @@ export const EstimatorGain = () => {
           value={stateStdDev}
           min={0.01}
           max={1}
-          log
-          format={(v) => `${fmt(v, 2)} m`}
+          step={0.01}
+          format={(v) => `${v.toFixed(2)} m`}
           onChange={setStateStdDev}
         />
         <Slider
@@ -75,8 +77,8 @@ export const EstimatorGain = () => {
           value={visionStdDev}
           min={0.01}
           max={3}
-          log
-          format={(v) => `${fmt(v, 2)} m`}
+          step={0.01}
+          format={(v) => `${v.toFixed(2)} m`}
           onChange={setVisionStdDev}
         />
         <Slider
@@ -92,10 +94,10 @@ export const EstimatorGain = () => {
 
       <LinePlot
         series={[
-          { label: "WPILib estimator", points: toCm(wpilib.estimate), color: "var(--color-plot-1)" },
+          { label: "WPILib estimator", points: wpilibError, color: "var(--color-plot-1)" },
           {
             label: "Kalman filter (knows the true noise)",
-            points: toCm(kf.estimate),
+            points: kalmanError,
             color: "var(--color-plot-4)",
             dashed: true,
           },
@@ -116,8 +118,8 @@ export const EstimatorGain = () => {
           emphasis
         />
         <Readout
-          label="Time to remove 90% of an offset"
-          value={fmt(settle, 2)}
+          label="Time to remove 90% of a fixed offset"
+          value={fmt(settle)}
           unit="s"
         />
         <Readout
@@ -127,13 +129,14 @@ export const EstimatorGain = () => {
         />
         <Readout
           label="Recovery below 10 cm, WPILib / Kalman"
-          value={`${fmt(recoveryTime(s.t, wpilib.estimate, s.truth), 2)} / ${fmt(recoveryTime(s.t, kf.estimate, s.truth), 2)}`}
+          value={`${fmt(recoveryTime(s.t, wpilib.estimate, s.truth))} / ${fmt(recoveryTime(s.t, kf.estimate, s.truth))}`}
           unit="s"
         />
       </div>
       <p className="text-xs text-fd-muted-foreground">
-        Model: one axis, true vision noise 10 cm, odometry noise 5 cm per √m, no latency. Both estimators use the same
-        measurements. The Kalman filter is given the true noise levels, and it does not know about the shove either.
+        Both estimators see the same motion and readings, with 10 cm of vision noise, 5 cm per √m of odometry noise, and
+        no latency. The Kalman filter knows the noise levels. Neither estimator knows about the shove. The 90% time
+        assumes evenly spaced, identical readings. The recovery time comes from the noisy run.
       </p>
     </Widget>
   );
