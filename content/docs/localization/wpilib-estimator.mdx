@@ -1,19 +1,27 @@
 ---
 title: WPILib Pose Estimators
-description: Set vision gains, check timestamps, and handle outliers in WPILib's 2026 pose estimators.
+description: Set vision gains, check timestamps, and handle outliers in WPILib's 2027 pose estimators.
 ---
 
-WPILib combines wheel and gyro odometry with vision. This page follows the [2026 pose estimator](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/wpimath/src/main/java/edu/wpi/first/math/estimator/PoseEstimator.java) shared by `SwerveDrivePoseEstimator`, `DifferentialDrivePoseEstimator`, and `MecanumDrivePoseEstimator`. WPILib also provides 3D versions.
+WPILib combines wheel and gyro odometry with vision. This page follows the [2027 beta pose estimator](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpimath/src/main/java/org/wpilib/math/estimator/PoseEstimator.java) shared by `SwerveDrivePoseEstimator`, `DifferentialDrivePoseEstimator`, and `MecanumDrivePoseEstimator`. WPILib also provides 3D versions.
 
 1. **Use the standard deviations to set the gain.** For each axis, each measurement closes a fixed fraction of the gap to vision, $K = \sigma_s / (\sigma_s + \sigma_v)$.
 2. **Count the measurements you accept.** For the same gain, twice as many good measurements per second can correct an offset in half the time.
 3. **Pass the capture time** of each image, in the estimator's timebase, and add measurements oldest first.
 4. **Reject bad measurements yourself** before adding them. The estimator has no outlier check.
 
-
 ## 3.1 Setup
 
+Use a starting pose in the [2027 field frame](/docs/localization/basics#11-poses-and-frames). For a flat-mounted SystemCore, the built-in [`OnboardIMU`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/hardware/imu/OnboardIMU.java) can supply the heading. Choose the mount orientation that matches the hardware.
+
 ```java
+import org.wpilib.hardware.imu.OnboardIMU;
+import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.linalg.VecBuilder;
+
+// Construct once. Supply your drivetrain's kinematics, module positions and starting pose.
+OnboardIMU gyro = new OnboardIMU(OnboardIMU.MountOrientation.FLAT);
 SwerveDrivePoseEstimator estimator = new SwerveDrivePoseEstimator(
     kinematics,
     gyro.getRotation2d(),
@@ -32,9 +40,9 @@ estimator.addVisionMeasurement(visionPose, captureTimestampSeconds, visionStdDev
 Pose2d pose = estimator.getEstimatedPosition();
 ```
 
-These are the [swerve defaults](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/wpimath/src/main/java/edu/wpi/first/math/estimator/SwerveDrivePoseEstimator.java). The standard deviations passed to `addVisionMeasurement` stay in effect for later measurements until you pass new ones.
+These are the [swerve defaults](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpimath/src/main/java/org/wpilib/math/estimator/SwerveDrivePoseEstimator.java). The standard deviations passed to `addVisionMeasurement` stay in effect for later measurements until you pass new ones.
 
-CTRE's Phoenix 6 [SwerveDrivetrain](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/swerve/SwerveDrivetrain.html) runs its own estimator on its odometry thread. It provides `addVisionMeasurement`, `setVisionMeasurementStdDevs`, `samplePoseAt`, and `resetPose`. Check its [timebase](#33-latency-compensation) before adding vision.
+If your drivetrain already runs a pose estimator, send measurements to that estimator. For example, the [2026 Phoenix 6 drivetrain](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/swerve/SwerveDrivetrain.html) provided `addVisionMeasurement`, `setVisionMeasurementStdDevs`, `samplePoseAt`, and `resetPose`. Check the timebase required by your installed library.
 
 ## 3.2 What it actually does
 
@@ -96,9 +104,11 @@ Reset before each trial. Changing the standard deviations adjusts WPILib's gain.
 At 4 m/s the robot moves 20 cm during 50 ms of camera latency. Use the pose at capture time to judge a measurement.
 
 1. **Use the capture timestamp.** If you only know latency, subtract it from the time of receipt. The latency must cover the full trip from exposure through processing and transport.
-2. **Use the estimator's timebase.** WPILib's estimators use the FPGA timestamp (`Timer.getFPGATimestamp()`) unless you call `updateWithTime` with your own clock. CTRE's `SwerveDrivetrain` uses `Utils.getCurrentTimeSeconds()`. Convert an FPGA time with `Utils.fpgaToCurrentTime`.
+2. **Use one clock, in seconds.** With the default WPILib robot clock, `update()` uses the same timebase as [`Timer.getMonotonicTimestamp()`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/system/Timer.java). Synchronize coprocessor timestamps to that clock. If you override the clock or call `updateWithTime`, use the same timebase for vision as for odometry.
 3. **Add measurements oldest first.** When a measurement is added with a capture time before an earlier correction, the estimator throws away every correction made after that time. Sort each batch by capture time. A slow camera can still deliver an older frame in the next loop. Buffer briefly to put frames in order, or drop frames older than the last one you applied.
 4. **Don't expect it to use old measurements.** Measurements more than 1.5 s older than the newest odometry sample are silently ignored. So are measurements added before the first `update`.
+
+**Check units when porting roboRIO code.** The old `Timer.getFPGATimestamp()` call used seconds. On SystemCore, `Timer.getMonotonicTimestamp()` also returns seconds, while [`RobotController.getMonotonicTime()`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/system/RobotController.java) returns **nanoseconds**. Divide nanoseconds by $10^9$ before passing them to the estimator. Don't apply a legacy FPGA clock conversion to a timestamp already on the estimator's clock.
 
 **Log the capture time and the newest odometry time together.** WPILib clamps pose lookups to the available history. A future timestamp can apply a correction to the newest pose while storing it under that future time. Wait for odometry to catch up and check the clocks if this keeps happening.
 
@@ -113,7 +123,7 @@ At 4 m/s the robot moves 20 cm during 50 ms of camera latency. Use the pose at c
 
 ## 3.5 Resetting the pose
 
-- **At the start of autonomous**, reset to the path's starting pose with `resetPose` (or `resetPosition`, which also takes the gyro angle and module positions). The estimator offsets the gyro internally, so don't reset the gyro separately.
+- **At the start of autonomous**, reset to the path's starting pose with `resetPose` (or `resetPosition`, which also takes the gyro angle and module positions). Odometry uses changes in gyro angle, so don't zero the gyro separately.
 - **Before a match**, the robot often sits still with tags in view. Some teams reset from a multi-tag vision pose then. That can correct placement error if the vision pose is more accurate than the starting mark.
 - **After a reset**, the buffer is cleared. Once odometry resumes, a recent frame captured before the reset can still be applied to the first new pose. Drop results captured before the reset.
 

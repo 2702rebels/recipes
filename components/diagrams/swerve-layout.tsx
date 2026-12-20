@@ -1,4 +1,5 @@
-import { Figure } from "./vision";
+import { Figure, Key, PartNumber } from "./figure";
+import { Plate } from "./hardware";
 
 const INK = "var(--color-fd-foreground)";
 const MUTED = "var(--color-plot-muted)";
@@ -79,41 +80,46 @@ export const MK3Drawing = () => (
           className="underline">
           SDS MK3
         </a>{" "}
-        module, © Swerve Drive Specialties. Left: from below. Right: from the side.
+        module, © Swerve Drive Specialties.
       </>
     }>
-    <svg
-      viewBox={`0 0 ${LAYOUT.width} ${LAYOUT.height}`}
-      role="img"
-      aria-label="SDS MK3 swerve module layout drawing from below and from the side, with numbered callouts"
-      className="mx-auto h-auto w-full">
-      <image
-        href={LAYOUT.src}
-        width={LAYOUT.width}
-        height={LAYOUT.height}
-        className="dark:invert"
-      />
-      {CALLOUTS.flatMap((c) =>
-        c.at.map(([x, y]) => (
-          <Balloon
-            key={`${c.n}-${x}`}
-            x={x}
-            y={y}
-            n={c.n}
-          />
-        ))
-      )}
-    </svg>
-    <ol className="mx-auto mt-3 grid max-w-xl list-none gap-x-6 gap-y-1 p-0 text-left text-xs sm:grid-cols-2">
+    <div className="grid gap-3 @md:grid-cols-2">
+      {["From below", "Side view"].map((view, i) => (
+        <div key={view}>
+          <svg
+            viewBox={i === 0 ? "-20 151 680 680" : "940 0 680 944"}
+            role="img"
+            aria-label={`SDS MK3 module with numbered parts. ${view}.`}
+            className="mx-auto h-auto w-full max-w-xs overflow-hidden @md:aspect-[680/944]">
+            <image
+              href={LAYOUT.src}
+              width={LAYOUT.width}
+              height={LAYOUT.height}
+              className="dark:invert"
+            />
+            {CALLOUTS.flatMap((c) =>
+              c.at
+                .filter(([x]) => (i === 0 ? x < 800 : x >= 800))
+                .map(([x, y]) => (
+                  <Balloon
+                    key={`${c.n}-${x}`}
+                    x={x}
+                    y={y}
+                    n={c.n}
+                  />
+                ))
+            )}
+          </svg>
+          <div className="mt-2 text-center text-xs font-semibold">{view}</div>
+        </div>
+      ))}
+    </div>
+    <ol className="mx-auto mt-4 grid list-none gap-x-6 gap-y-2 border-t border-fd-border pt-3 text-left text-xs @md:grid-cols-2">
       {CALLOUTS.map((c) => (
         <li
           key={c.n}
           className="m-0 flex items-center gap-2">
-          <span
-            className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-fd-card"
-            style={{ background: CALLOUT }}>
-            {c.n}
-          </span>
+          <PartNumber n={c.n} />
           {c.label}
         </li>
       ))}
@@ -134,7 +140,7 @@ const IN_TO_M = 0.0254;
  */
 export const DrivetrainLayout = () => {
   const s = 10.5;
-  const cx = 260;
+  const cx = 247;
   const cy = 200;
   // Robot frame (in) to screen: x forward to the right, y left (up the screen).
   const toScreen = (x: number, y: number): [number, number] => [cx + x * s, cy - y * s];
@@ -156,15 +162,13 @@ export const DrivetrainLayout = () => {
     <Figure
       caption={
         <>
-          A 29 in square drivetrain from above, with the front to the right and an SDS MK3 in each corner. With the
-          modules flush with the frame&apos;s outer edges, each steering axis is 3.00 in in from both edges, or about
-          0.29 m from the robot&apos;s center in <em>x</em> and <em>y</em>. These are the module positions the
-          kinematics uses. The MK3 fits every corner, turned. The gyro sits flat near the center, with its <em>x</em>{" "}
-          axis pointing forward.
+          Measure from the robot’s center to each blue steering axis. On this 29 in square frame, the axes sit 3 in from
+          the outer edges. Each module’s position is shown as (x, y) in meters, with +x forward and +y left. The same
+          MK3 fits each corner after rotation.
         </>
       }>
       <svg
-        viewBox="0 0 640 400"
+        viewBox="0 0 500 400"
         role="img"
         aria-label="Top view of a swerve robot: square frame, an SDS MK3 module in each corner, steering axes 0.29 m from the center, and a gyro at the center"
         className="mx-auto h-auto w-full max-w-2xl">
@@ -192,13 +196,14 @@ export const DrivetrainLayout = () => {
           height={frameSize + 2 * bumper * s}
           rx={10}
           fill="none"
-          stroke={MUTED}
+          stroke="var(--color-bumper)"
+          strokeWidth={2}
           strokeDasharray="6 5"
         />
         <path
           d={`M${fx0},${fy0}h${frameSize}v${frameSize}h${-frameSize}Z M${fx0 + s},${fy0 + s}v${frameSize - 2 * s}h${frameSize - 2 * s}v${-(frameSize - 2 * s)}Z`}
           fill={FRAME}
-          fillOpacity={0.55}
+          fillOpacity={0.86}
           fillRule="evenodd"
           stroke={FRAME}
         />
@@ -219,6 +224,24 @@ export const DrivetrainLayout = () => {
           Front
         </text>
 
+        {corners.map(({ name, turn }) => (
+          <g
+            key={name}
+            transform={`rotate(${turn} ${cx} ${cy})`}>
+            <path
+              d={`M${fx0 + 68} ${fy0 + s / 2}h${frameSize - 136}`}
+              stroke="var(--color-plot-graphite)"
+              strokeWidth={3}
+              strokeDasharray="3 7"
+            />
+            <path
+              d={`M${fx0} ${fy0 - (bumper * s) / 2}h${frameSize}`}
+              stroke="var(--color-bumper)"
+              strokeWidth={bumper * s - 0.5}
+              strokeOpacity=".13"
+            />
+          </g>
+        ))}
         {/* The same module in each corner, turned. The drawing is from below, so mirror it for a view from above. */}
         {corners.map(({ name, turn }) => (
           <g
@@ -243,15 +266,33 @@ export const DrivetrainLayout = () => {
               <circle
                 cx={ax}
                 cy={ay}
+                r={10}
+                fill="none"
+                stroke={CALLOUT}
+                strokeWidth={1.5}
+              />
+              <circle
+                cx={ax}
+                cy={ay}
                 r={4.5}
                 fill={CALLOUT}
               />
               <text
-                x={ax - sx * 6}
-                y={ay + (sy > 0 ? 44 : -36)}
-                textAnchor={sx > 0 ? "end" : "start"}
-                className="fill-fd-foreground text-[11px] font-semibold">
-                {name} ({fmtM(sx * axisM)}, {fmtM(sy * axisM)})
+                x={cx + sx * 46}
+                y={ay + sy * 4}
+                textAnchor="middle"
+                className="fill-fd-foreground text-[11px] tabular-nums">
+                <tspan
+                  x={cx + sx * 46}
+                  dy={-5}
+                  className="font-sans text-sm font-bold">
+                  {name}
+                </tspan>
+                <tspan
+                  x={cx + sx * 46}
+                  dy={16}>
+                  ({fmtM(sx * axisM)}, {fmtM(sy * axisM)})
+                </tspan>
               </text>
             </g>
           );
@@ -316,16 +357,20 @@ export const DrivetrainLayout = () => {
         })()}
 
         {/* Gyro at the center, with its axes. */}
-        <rect
+        <Plate
           x={cx - 12}
           y={cy - 9}
           width={24}
           height={18}
-          rx={3}
-          fill={GYRO}
-          fillOpacity={0.3}
-          stroke={GYRO}
-          strokeWidth={1.5}
+          color={GYRO}
+        />
+        <rect
+          x={cx - 5}
+          y={cy - 5}
+          width={10}
+          height={10}
+          rx={1}
+          fill="var(--color-plot-graphite)"
         />
         <line
           x1={cx + 14}
@@ -366,34 +411,14 @@ export const DrivetrainLayout = () => {
           className="text-[11px] font-semibold">
           Gyro
         </text>
-
-        {[
-          { color: FRAME, label: "Frame tube", dashed: false },
-          { color: MUTED, label: "Bumpers", dashed: true },
-          { color: CALLOUT, label: "Steering axis", dashed: false },
-        ].map((item, i) => (
-          <g
-            key={item.label}
-            transform={`translate(${500} ${40 + i * 22})`}>
-            <line
-              x1={0}
-              x2={18}
-              y1={0}
-              y2={0}
-              stroke={item.color}
-              strokeWidth={3}
-              strokeDasharray={item.dashed ? "4 3" : undefined}
-            />
-            <text
-              x={26}
-              y={0}
-              dominantBaseline="central"
-              className="fill-fd-muted-foreground text-xs">
-              {item.label}
-            </text>
-          </g>
-        ))}
       </svg>
+      <Key
+        items={[
+          [FRAME, "Frame tube"],
+          ["var(--color-bumper)", "Bumpers"],
+          [CALLOUT, "Steering axis"],
+        ]}
+      />
     </Figure>
   );
 };

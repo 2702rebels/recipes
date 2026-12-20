@@ -4,6 +4,8 @@
 
 ## Where to start
 
+For the 2027 season, see [SystemCore in 2027](https://recipes.2702rebels.com/docs/practices/software#systemcore-in-2027). The Java examples follow the [WPILib 2027 beta](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta). Team 2702's earlier robots and tuning values are labeled by season.
+
 - **New to the team?** Try the [training exercises](https://recipes.2702rebels.com/docs/training), then read our [software practices](https://recipes.2702rebels.com/docs/practices/software).
 - **Building a robot?** Explore [mechanisms](https://recipes.2702rebels.com/docs/mechanisms), [homing](https://recipes.2702rebels.com/docs/homing), and [swerve drive](https://recipes.2702rebels.com/docs/swerve-drive).
 - **Tuning on the robot?** Choose a [Phoenix 6 control mode](https://recipes.2702rebels.com/docs/guides/ctre) for a Kraken X60 or X44, print a [tuning procedure](https://recipes.2702rebels.com/docs/guides/ctre/procedures), or follow [Swerve Tuning](https://recipes.2702rebels.com/docs/guides/swerve).

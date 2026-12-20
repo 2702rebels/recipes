@@ -8,7 +8,7 @@ import { fmt, Readout, Segmented, Slider, Widget } from "./controls";
 import { LinePlot } from "./plot";
 import { px } from "./vision-views";
 
-/** One full FRC match: 15 s autonomous plus 2:15 teleop. */
+/** Length of the example drive in seconds. */
 const DURATION = 150;
 
 /** Top-down field with the three paths. Field units are meters, drawn at 50 px per meter with y pointing up. */
@@ -30,8 +30,8 @@ const FieldView = ({
   const pad = 60;
   const w = FIELD_LENGTH * k + 2 * pad;
   const h = FIELD_WIDTH * k + 2 * pad;
-  const sx = (x: number) => px(pad + x * k);
-  const sy = (y: number) => px(pad + (FIELD_WIDTH - y) * k);
+  const sx = (x: number) => px(w / 2 + x * k);
+  const sy = (y: number) => px(h / 2 - y * k);
   const line = (pts: [number, number][]) =>
     pts.map(([x, y], i) => `${i ? "L" : "M"}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join("");
   const end = (pts: [number, number][]) => pts[pts.length - 1];
@@ -39,7 +39,7 @@ const FieldView = ({
     <svg
       viewBox={`0 0 ${w} ${h}`}
       role="img"
-      aria-label="Top-down field view with the true path, the odometry estimate, and the fused estimate"
+      aria-label="True path, odometry, and fused estimate on a field centered at zero. Positive x points right toward blue."
       className="h-auto w-full">
       <rect
         x={pad}
@@ -52,13 +52,32 @@ const FieldView = ({
         strokeWidth={2}
       />
       <line
-        x1={sx(FIELD_LENGTH / 2)}
-        x2={sx(FIELD_LENGTH / 2)}
+        x1={sx(0)}
+        x2={sx(0)}
         y1={pad}
         y2={pad + FIELD_WIDTH * k}
         className="stroke-fd-border"
         strokeDasharray="4 6"
       />
+      <g className="fill-fd-muted-foreground text-base font-medium">
+        <text
+          x={pad}
+          y={pad - 16}>
+          Red wall (−x)
+        </text>
+        <text
+          x={sx(0)}
+          y={pad - 16}
+          textAnchor="middle">
+          Midfield · x = 0
+        </text>
+        <text
+          x={w - pad}
+          y={pad - 16}
+          textAnchor="end">
+          Blue wall (+x)
+        </text>
+      </g>
       {FIELD_TAGS.map((t, i) => {
         // Short bar along the tag face, with a tick showing which way it faces.
         const fx = Math.cos(t.yaw);
@@ -257,8 +276,8 @@ export const OdometryDrift = () => {
         showFused={withVision}
       />
       <p className="-mt-3 text-xs text-fd-muted-foreground">
-        Thick gray: where the robot really went. Dashed: odometry alone. Solid: odometry fused with vision. Crosses mark
-        collisions. Short bars are tags (illustrative positions), with a tick on the side they face.
+        The robot starts at field center. The thick gray line shows the true path. The dashed line shows odometry alone
+        and the solid line adds vision. Crosses mark collisions. Each short bar is a tag with a tick on its face.
       </p>
 
       <LinePlot

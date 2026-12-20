@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Hub } from "@/components/diagrams/hardware";
 import { crtReadings, crtSolve, crtUniqueRange, DEFAULT_CRT, gcd, lcm, type CrtGearing } from "@/lib/homing";
 
 import { fmt, Readout, Slider, Widget } from "./controls";
@@ -27,7 +28,7 @@ const polar = (cx: number, cy: number, r: number, angle: number): [number, numbe
   return [px(cx - r * Math.sin(a)), px(cy - r * Math.cos(a))];
 };
 
-/** A gear drawn as a circle with one tick per tooth and a pointer at `angle` (degrees, counterclockwise from up). */
+/** Gear with one tooth per encoder pitch and a pointer measured counterclockwise from up. */
 const Gear = ({
   cx,
   cy,
@@ -43,28 +44,63 @@ const Gear = ({
   angle: number;
   pointer: string;
 }) => {
-  const ticks = Array.from({ length: teeth }, (_, i) => {
-    const [x0, y0] = polar(cx, cy, r, angle + (i * 360) / teeth);
-    const [x1, y1] = polar(cx, cy, r + 3.5, angle + (i * 360) / teeth);
-    return `M${x0},${y0}L${x1},${y1}`;
-  }).join("");
-  const [tx, ty] = polar(cx, cy, r - 6, angle);
+  const pitch = 360 / teeth;
+  const rim =
+    Array.from({ length: teeth }, (_, i) => {
+      const point = (delta: number, radius: number) => polar(cx, cy, radius, angle + (i + delta) * pitch).join(",");
+      return `L${point(-0.35, r)} L${point(-0.2, r + 3)} L${point(0.2, r + 3)} L${point(0.35, r)}`;
+    })
+      .join("")
+      .replace(/^L/, "M") + "Z";
+  const [tx, ty] = polar(cx, cy, r - 4, angle);
+  const ring = r > 50;
   return (
     <g>
+      <path
+        d={rim}
+        stroke={MUTED}
+        strokeWidth={0.8}
+        fill={METAL}
+        strokeLinejoin="round"
+      />
       <circle
         cx={cx}
         cy={cy}
-        r={r}
-        fill={METAL}
-        fillOpacity={0.25}
-        stroke={METAL}
-        strokeWidth={1.5}
+        r={r * 0.85}
+        fill={CARD}
+        stroke={MUTED}
       />
-      <path
-        d={ticks}
-        stroke={METAL}
-        strokeWidth={1}
-      />
+      <g transform={`translate(${cx} ${cy}) rotate(${-angle})`}>
+        {Array.from({ length: ring ? 8 : 4 }, (_, i) => (
+          <g
+            key={i}
+            transform={`rotate(${(i + 0.5) * (ring ? 45 : 90)})`}>
+            <path
+              d={`M0 ${-r * 0.21}V${-r * 0.83}`}
+              stroke={METAL}
+              strokeWidth={ring ? 8 : 4}
+              opacity={0.7}
+            />
+            {ring && (
+              <circle
+                cy={-r * 0.92}
+                r={2.3}
+                fill="var(--color-plot-graphite)"
+              />
+            )}
+          </g>
+        ))}
+        <circle
+          r={r * 0.78}
+          stroke={METAL}
+          fill="none"
+          strokeWidth={ring ? 3 : 1}
+        />
+        <circle
+          r={r * 0.28}
+          fill={METAL}
+        />
+      </g>
       <line
         x1={cx}
         y1={cy}
@@ -74,23 +110,29 @@ const Gear = ({
         strokeWidth={2.5}
         strokeLinecap="round"
       />
+      <Hub
+        x={cx}
+        y={cy}
+        r={ring ? 15 : 6}
+      />
       <circle
-        cx={cx}
-        cy={cy}
-        r={3}
-        fill={INK}
+        cx={tx}
+        cy={ty}
+        r={ring ? 4 : 2.3}
+        fill={pointer}
+        stroke={CARD}
       />
     </g>
   );
 };
 
 const GW = 280;
-const GH = 310;
+const GH = 320;
 
 /** Top view of the turret gear and the two encoder pinions meshing with it. */
 const GearView = ({ g, angle, readings }: { g: CrtGearing; angle: number; readings: { a: number; b: number } }) => {
   const cx = GW / 2;
-  const cy = 172;
+  const cy = 179;
   const R = 88;
   // The pinions are drawn larger than scale so their pointers are visible.
   const radius = (teeth: number) => 10 + 0.75 * teeth;

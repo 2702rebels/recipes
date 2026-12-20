@@ -83,7 +83,7 @@ Heading makes robot motion **nonlinear**. The same twist moves the robot in diff
 - **Extended Kalman filter (EKF).** At each step, approximate $f$ and $h$ by straight lines around the current estimate. $F$ and $H$ become **Jacobians**: tables of how much each output changes per unit of each input. It is simple and fast, and works well when the errors are small compared with how curved the model is.
 - **Unscented Kalman filter (UKF).** Instead of a straight-line approximation, push a few carefully chosen sample states (**sigma points**) through the real $f$ and $h$, and measure the spread of the results. It handles stronger nonlinearity, at a little more cost.
 
-WPILib has both, plus the linear filter: `KalmanFilter`, `ExtendedKalmanFilter`, and `UnscentedKalmanFilter` in `edu.wpi.first.math.estimator`. They are general tools for your own models, for example a flywheel's speed or an elevator's position. For the robot pose, most teams use WPILib's pose estimators instead, which are covered on the [next page](/docs/localization/wpilib-estimator).
+WPILib 2027 provides `KalmanFilter`, `ExtendedKalmanFilter`, and `UnscentedKalmanFilter` in [`org.wpilib.math.estimator`](https://github.com/wpilibsuite/allwpilib/tree/v2027.1-1.0-beta/wpimath/src/main/java/org/wpilib/math/estimator). Use them for your own models, such as flywheel speed or elevator position. For a drivetrain, start with a [pose estimator](/docs/localization/wpilib-estimator).
 
 ## 2.5 What a Kalman filter assumes
 

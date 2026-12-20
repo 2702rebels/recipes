@@ -5,7 +5,7 @@ import { useDeferredValue, useId, useMemo, useState } from "react";
 import { poseScatter, sceneTags, type PoseSample, type TagLayout } from "@/lib/vision-sims";
 
 import { fmt, Readout, Segmented, Slider, Widget } from "./controls";
-import { niceCeil, px, quantile, TopDownTag } from "./vision-views";
+import { CameraView, niceCeil, px, quantile, TopDownTag } from "./vision-views";
 
 import type { Tag } from "@/lib/vision";
 
@@ -20,7 +20,6 @@ const H = 300;
 /** The scene fills the left part of the figure, the zoomed inset the right. */
 const SCENE = { x: 10, y: 10, w: 390, h: 280 };
 const INSET = { x: 425, y: 40, size: 200 };
-const HALF_FOV = (35 * Math.PI) / 180;
 
 interface SceneViewProps {
   tags: Tag[];
@@ -89,13 +88,9 @@ const SceneView = ({ tags, distance, samples }: SceneViewProps) => {
         </clipPath>
       </defs>
       <g clipPath={`url(#${clip})`}>
-        {/* Camera field of view. */}
-        <path
-          d={`M${camX},${camY} L${sx(reach)},${sy(reach * Math.tan(HALF_FOV))} L${sx(reach)},${sy(-reach * Math.tan(HALF_FOV))} Z`}
-          fill={MUTED}
-          fillOpacity={0.08}
-          stroke={MUTED}
-          strokeOpacity={0.4}
+        <CameraView
+          map={map}
+          reach={reach}
         />
         {tags.map((tag, i) => (
           <TopDownTag
@@ -107,15 +102,7 @@ const SceneView = ({ tags, distance, samples }: SceneViewProps) => {
           />
         ))}
       </g>
-      <rect
-        x={camX - 7}
-        y={camY - 7}
-        width={14}
-        height={14}
-        rx={2}
-        fill={TRUTH}
-      />
-      {/* Solved camera positions at true scale, on top of the camera marker. */}
+      {/* Keep the true center visible even when many solves land in the same spot. */}
       <g clipPath={`url(#${clip})`}>
         {samples.map((s, i) => (
           <circle
@@ -128,18 +115,16 @@ const SceneView = ({ tags, distance, samples }: SceneViewProps) => {
           />
         ))}
       </g>
-      <text
-        x={camX}
-        y={px(camY + Math.max(ring, 7) + 14)}
-        textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
-        camera
-      </text>
+      <path
+        d={`M${camX - 6} ${camY}h12 M${camX} ${camY - 6}v12`}
+        stroke={TRUTH}
+        strokeWidth={2.5}
+      />
       <text
         x={sx(distance)}
         y={sy(tagTop) - 4}
         textAnchor="middle"
-        className="fill-fd-foreground text-[11px]">
+        className="fill-fd-foreground text-xs">
         {tags.length > 1 ? "tags" : "tag"}
       </text>
 
@@ -180,8 +165,9 @@ const SceneView = ({ tags, distance, samples }: SceneViewProps) => {
         y={INSET.y}
         width={INSET.size}
         height={INSET.size}
-        rx={4}
+        rx={6}
         className="fill-fd-background stroke-fd-border"
+        strokeWidth={1.6}
       />
       {[-1, -0.5, 0.5, 1].map((f) => (
         <g key={f}>
@@ -231,14 +217,14 @@ const SceneView = ({ tags, distance, samples }: SceneViewProps) => {
         x={cx}
         y={INSET.y - 8}
         textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
+        className="fill-fd-muted-foreground text-xs">
         {magnified ? `zoomed about ×${fmt(zoom, 2)}` : "about the same scale as the scene"}
       </text>
       <text
         x={cx}
         y={INSET.y + INSET.size + 16}
         textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
+        className="fill-fd-muted-foreground text-xs">
         grid: {fmt(extent / 2)} cm, edge: ±{fmt(extent)} cm
       </text>
     </svg>

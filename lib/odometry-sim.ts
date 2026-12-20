@@ -16,16 +16,19 @@ export interface FieldTag {
   yaw: number;
 }
 
-/** Tags on the alliance walls and on two structures in the middle of the field. Illustrative, not a real layout. */
+const WALL_X = FIELD_LENGTH / 2;
+const STRUCTURE_X = WALL_X - 4.6;
+
+/** Illustrative layout in the WPILib 2027 frame. The red wall is at negative x and the blue wall at positive x. */
 export const FIELD_TAGS: FieldTag[] = [
-  { x: 0, y: 2.0, yaw: 0 },
-  { x: 0, y: 6.0, yaw: 0 },
-  { x: FIELD_LENGTH, y: 2.0, yaw: Math.PI },
-  { x: FIELD_LENGTH, y: 6.0, yaw: Math.PI },
-  { x: 4.6, y: FIELD_WIDTH / 2, yaw: 0 },
-  { x: 4.6, y: FIELD_WIDTH / 2, yaw: Math.PI },
-  { x: FIELD_LENGTH - 4.6, y: FIELD_WIDTH / 2, yaw: 0 },
-  { x: FIELD_LENGTH - 4.6, y: FIELD_WIDTH / 2, yaw: Math.PI },
+  { x: -WALL_X, y: 2 - FIELD_WIDTH / 2, yaw: 0 },
+  { x: -WALL_X, y: 6 - FIELD_WIDTH / 2, yaw: 0 },
+  { x: WALL_X, y: 2 - FIELD_WIDTH / 2, yaw: Math.PI },
+  { x: WALL_X, y: 6 - FIELD_WIDTH / 2, yaw: Math.PI },
+  { x: -STRUCTURE_X, y: 0, yaw: 0 },
+  { x: -STRUCTURE_X, y: 0, yaw: Math.PI },
+  { x: STRUCTURE_X, y: 0, yaw: 0 },
+  { x: STRUCTURE_X, y: 0, yaw: Math.PI },
 ];
 
 /** Inputs for {@link simulateOdometry}. */
@@ -74,8 +77,8 @@ const ODOMETRY_VARIANCE_PER_METER = 0.03 ** 2;
 /** A figure-eight lap across the field, about 12 s long at the chosen speed. */
 function path(t: number): { x: number; y: number; heading: number } {
   const w = (2 * Math.PI) / 12;
-  const x = FIELD_LENGTH / 2 + 6.2 * Math.sin(w * t);
-  const y = FIELD_WIDTH / 2 + 2.6 * Math.sin(2 * w * t);
+  const x = 6.2 * Math.sin(w * t);
+  const y = 2.6 * Math.sin(2 * w * t);
   const dx = 6.2 * w * Math.cos(w * t);
   const dy = 2.6 * 2 * w * Math.cos(2 * w * t);
   return { x, y, heading: Math.atan2(dy, dx) };

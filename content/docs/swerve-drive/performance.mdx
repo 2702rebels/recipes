@@ -45,7 +45,7 @@ The mass cancels. A heavier robot pushes harder, but it also has more to move. W
 
 A tank drive and a swerve drive of equal weight and grip have the same straight-line traction limit, $\mu m g$. For the worked example that is $1.1 \times 65 \times 9.81 = 701$ N.
 
-**Which mass goes into the formula?** Weigh the robot as it drives, including the battery and bumpers. The [2026 game manual](https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm) sets inspection limits of 115 lb (52.2 kg) without bumpers and 135 lb (61.2 kg) with them (R103 and R408). Both exclude the battery, which adds roughly 6 kg on the carpet.
+**Which mass goes into the formula?** Weigh the robot as it drives, including the battery and bumpers. For comparison, the [2026 game manual](https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm) set inspection limits of 115 lb (52.2 kg) without bumpers and 135 lb (61.2 kg) with them (R103 and R408). Both excluded the battery, which adds roughly 6 kg on the carpet. Check the current game manual for inspection limits.
 
 ## 5.3 Slip current
 
@@ -107,7 +107,7 @@ The drive motors draw from one battery. The **stator** current is what makes tor
 
 The biggest drive load can come **while accelerating at speed**. With the X60 in FOC at stall, 60 A of stator current needs about 1.49 V. At a 12 V supply, that's about 7.5 A of supply current per motor, ignoring losses. Near 5080 rotor RPM the same stator current needs almost 12 V. Four drive motors can then draw nearly 240 A of supply current together. Above that speed the available stator current falls toward zero in this model.
 
-Real batteries sag under load. If voltage falls far enough, the roboRIO can disable outputs during a brownout.
+Real batteries sag under load. If voltage drops too far, the controller can enter a **brownout** and disable outputs. On SystemCore, log [`RobotController.getBatteryVoltage()` and `RobotController.isBrownedOut()`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/system/RobotController.java) alongside drive supply current. Check `getBrownoutCount()` before and after a sprint to catch brownouts that fall between log samples.
 
 1. **Set a stator limit for traction.** Extra wheelspin wastes power.
 2. **Set a supply limit for the battery.** `SupplyCurrentLimit` caps the draw per motor. Leave room for steering and the rest of the robot.

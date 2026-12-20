@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Hub as Bearing, Plate } from "@/components/diagrams/hardware";
 import {
   collision,
   DEFAULT_SPEEDS,
@@ -30,13 +31,14 @@ const SLOWDOWN = 6;
 const K = 5;
 const X_MIN = -20;
 const X_MAX = 40;
-const Z_MAX = 90;
+// Leave room for a vertical arm at full elevator extension.
+const Z_MAX = GEOMETRY.pivotBase + GEOMETRY.travel + GEOMETRY.armLength + 3;
 const W = (X_MAX - X_MIN) * K;
 const H = (Z_MAX + 4) * K;
 const sx = (x: number) => px((x - X_MIN) * K);
 const sz = (z: number) => px((Z_MAX - z) * K);
 
-const ARM = "var(--color-plot-1)";
+const ARM = "var(--color-plot-4)";
 const HIT = "var(--color-plot-2)";
 const METAL = "var(--color-metal)";
 const MUTED = "var(--color-plot-muted)";
@@ -119,12 +121,10 @@ const Hub = ({
       stroke={INK}
       strokeOpacity={0.7}
     />
-    <circle
-      cx={sx(x)}
-      cy={sz(z)}
-      r={Math.min(0.35, r * 0.3) * K}
-      fill={INK}
-      fillOpacity={0.6}
+    <Bearing
+      x={sx(x)}
+      y={sz(z)}
+      r={r * K * 0.78}
     />
   </g>
 );
@@ -172,7 +172,7 @@ const Arm = ({ pose, color, ghost }: { pose: Pose; color: string; ghost?: boolea
         height={u(2.2)}
         rx={u(1.1)}
         fill={color}
-        fillOpacity={0.3}
+        fillOpacity={ghost ? 0.28 : 0.65}
         stroke={color}
         strokeWidth={1.5}
       />
@@ -212,12 +212,16 @@ const Arm = ({ pose, color, ghost }: { pose: Pose; color: string; ghost?: boolea
           />
         ))
       )}
-      {/* Pivot. */}
+      <Bearing
+        r={u(1.4)}
+        color={color}
+      />
       <circle
-        r={u(0.7)}
-        fill={CARD}
-        stroke={color}
-        strokeWidth={2}
+        cx={u(L)}
+        r={2.4}
+        fill={color}
+        stroke={CARD}
+        strokeWidth={0.8}
       />
     </g>
   );
@@ -272,15 +276,55 @@ const SideView = ({ pose, move, played }: { pose: Pose; move: Move | null; playe
       role="img"
       aria-label="Side view of a robot with an elevator and a pivoting arm, an intake in front of the elevator, and a 2025 reef pole"
       className="mx-auto h-auto w-full max-w-xs rounded-lg border border-fd-border">
+      {/* Height marks are measured from the carpet, in inches. */}
+      <g
+        className="fill-fd-muted-foreground font-mono text-[10px]"
+        textAnchor="end">
+        <text
+          x={26}
+          y={15}>
+          in
+        </text>
+        {Array.from({ length: 10 }, (_, i) => 10 * (i + 1)).map((z) => (
+          <g
+            key={z}
+            transform={`translate(0 ${sz(z)})`}>
+            <path
+              d="M27 0H287"
+              stroke="var(--color-fd-border)"
+              strokeDasharray="2 5"
+            />
+            <path
+              d="M24 0H32"
+              stroke={MUTED}
+            />
+            <text
+              x={20}
+              y={3}>
+              {z}
+            </text>
+          </g>
+        ))}
+      </g>
       {/* The reef, faded. One path, so the stroke paints once and the joints don't darken. */}
       <path
         d={reefPath()}
         fill="none"
         stroke={MUTED}
-        strokeOpacity={0.35}
+        strokeOpacity={0.48}
         strokeWidth={1.66 * K}
         strokeLinecap="round"
         strokeLinejoin="round"
+      />
+      <path
+        d={reefPath()}
+        transform="translate(-1 -1)"
+        stroke={METAL}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        opacity=".58"
       />
       {/* Level labels on the far side of the pole, clear of the arm's path. */}
       {REEF_LEVELS.map((l) => (
@@ -419,32 +463,39 @@ const SideView = ({ pose, move, played }: { pose: Pose; move: Move | null; playe
         opacity={0.8}
         strokeOpacity={0.7}
       />
-      <line
-        x1={sx(-6)}
-        x2={sx(8)}
-        y1={sz(safeZ)}
-        y2={sz(safeZ)}
-        stroke={MUTED}
-        strokeDasharray="2 3"
+      <path
+        d={`M${sx(-8)} ${sz(safeZ)}H${sx(13)}`}
+        stroke="var(--color-plot-3)"
+        strokeDasharray="4 3"
+        strokeWidth={1.5}
       />
       <text
-        x={sx(-6.5)}
-        y={sz(safeZ)}
+        x={sx(-9)}
+        y={sz(safeZ) - 1}
         textAnchor="end"
-        dominantBaseline="central"
-        className="fill-fd-muted-foreground text-[10px]">
+        className="fill-fd-foreground text-[11px] font-medium">
         Safe
       </text>
+      <path
+        d={`M${sx(-8)} ${sz(pz)}H${sx(g.pivotX)}`}
+        stroke={ARM}
+        strokeWidth={1.5}
+      />
+      <circle
+        cx={sx(-8)}
+        cy={sz(pz)}
+        r={3.3}
+        fill={ARM}
+      />
 
       {/* Bumper with the team number, over the wheels. */}
-      <Rect
-        x0={-outer}
-        x1={outer}
-        z0={g.bumperBottom}
-        z1={6.8}
-        rx={1}
-        fill={bodyHit ? HIT : BUMPER}
-        strokeOpacity={0.6}
+      <Plate
+        x={sx(-outer)}
+        y={sz(6.8)}
+        width={2 * outer * K}
+        height={(6.8 - g.bumperBottom) * K}
+        radius={5}
+        color={bodyHit ? HIT : BUMPER}
       />
       <text
         x={sx(0)}
@@ -641,9 +692,9 @@ export const SuperstructureMoves = () => {
       <p className="text-xs text-fd-muted-foreground">
         Side view to scale, in inches. The arm is {GEOMETRY.armLength} in long, and the elevator travels{" "}
         {GEOMETRY.travel} in. Each joint moves at a constant top speed ({DEFAULT_SPEEDS.elevator} in/s and{" "}
-        {DEFAULT_SPEEDS.arm}°/s) with no acceleration limit, and the model ignores the game piece. Above the dotted safe
-        line, the arm can point anywhere without touching the intake. The faded pipe is a 2025 reef pole. The orange
-        trace marks where the arm touches something. Playback is slowed {SLOWDOWN}×.
+        {DEFAULT_SPEEDS.arm}°/s) with no acceleration limit, and the model ignores the game piece. The blue dot tracks
+        pivot height. Above the green line the arm clears the intake at every angle. The faded pipe is a 2025 reef pole.
+        The orange trace marks where the arm touches something. Playback is slowed {SLOWDOWN}×.
       </p>
     </Widget>
   );

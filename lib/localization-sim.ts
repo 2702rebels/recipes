@@ -63,7 +63,7 @@ export function integrateStep(
   dtheta: number
 ): [number, number] {
   if (method === "euler") return rotate(dx, dy, theta);
-  // Pose exponential, as in WPILib's Pose2d.exp: the robot moved along an arc of constant curvature.
+  // WPILib's Twist2d.exp() integrates an arc of constant curvature.
   let s = 1 - (dtheta * dtheta) / 6;
   let c = dtheta / 2;
   if (Math.abs(dtheta) > 1e-9) {

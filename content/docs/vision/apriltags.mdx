@@ -52,19 +52,24 @@ Reject IDs missing from the layout. For a conservative first pass, also reject c
 
 ## 3.4 Tags on the FRC field
 
-The **field layout** lists each tag's ID, center position, and orientation. FIRST publishes these with the field drawings. In WPILib, load an [`AprilTagFieldLayout`](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/apriltag/src/main/java/edu/wpi/first/apriltag/AprilTagFieldLayout.java) and look up a tag by ID.
+The **field layout** lists each tag's ID, center position, and orientation. FIRST publishes these with the field drawings. In WPILib 2027, select a layout from [`Fields`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/fields/src/generated/main/java/org/wpilib/fields/Fields.java) and ask the resulting [`Field`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/fields/src/main/java/org/wpilib/fields/Field.java) for a tag pose. For example, to replay a match from the **2026 welded field**, use the following Java code.
 
 ```java
-AprilTagFieldLayout layout = AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+import java.util.Optional;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Pose3d;
+
+Field layout = Fields.FRC_2026_REBUILT_WELDED.loadField();
 Optional<Pose3d> tagPose = layout.getTagPose(7);
 ```
 
-In the layout, each tag's rotation points the tag's own x axis straight out of its face, toward whoever is looking at it. Positions are in WPILib field coordinates: the origin is at the right-hand corner of the blue alliance wall as seen from the blue driver stations, $+x$ points toward the red alliance, $+y$ points to the left as seen from the blue driver stations, and $+z$ points up.
+Skip the detection if the ID is missing. The tag's own $+x$ axis points out of its face. By default, WPILib 2027 reports poses in the [center-origin field frame](/docs/localization/basics#11-poses-and-frames), even for earlier games. Check which frame your saved log used.
 
-<Callout type="warn" title="Welded or AndyMark field?">
-  WPILib provides two layouts for each of 2025 and 2026. The tag positions differ slightly.
-  In [WPILib 2026.2.2](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/apriltag/src/main/java/edu/wpi/first/apriltag/AprilTagFields.java), `kDefaultField` selects `k2026RebuiltWelded`.
-  For an AndyMark field, pass `AprilTagFields.k2026RebuiltAndymark` instead.
+<Callout type="warn" title="Choose the field explicitly">
+  The [December 2026 beta](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta) still sets `Fields.DEFAULT_FIELD` to the 2026 welded layout.
+  For 2026 AndyMark fields, use `Fields.FRC_2026_REBUILT_ANDY_MARK`. The 2025 layouts also came in two variants.
+  Tag positions differ slightly. For a 2027 match, verify the season and field variant before trusting a pose.
 </Callout>
 
 Tags spread across a structure help a [multi-tag solve](/docs/vision/pose-estimation#45-many-tags-one-solve) measure orientation. Tags on angled faces also give the solver points in different planes.

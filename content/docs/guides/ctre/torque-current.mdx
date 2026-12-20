@@ -89,7 +89,7 @@ Here $x$ is the joint angle in radians, $b$ is the drag torque per rad/s, and $J
 
 The equations have the same form. For a single motor with ideal reduction $G$, divide each torque at the mechanism by $G k_t$ to get a stator current.
 
-**Changing the request alone won't give a current fit.** [WPILib's SysId routine](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/wpilibNewCommands/src/main/java/edu/wpi/first/wpilibj2/command/sysid/SysIdRoutine.java) uses volts for its ramp, step, and voltage log. A custom fit in amps needs measured, signed `TorqueCurrent` paired with the motion data. Keep those units explicit. Logging motor voltage still gives a voltage fit.
+**Changing the request alone won't give a current fit.** [WPILib's Commands v2 SysId routine](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/commandsv2/src/main/java/org/wpilib/command2/sysid/SysIdRoutine.java) uses volts for its ramp, step, and voltage log. A custom fit in amps needs measured, signed `TorqueCurrent` paired with the motion data. Keep those units explicit. Logging motor voltage still gives a voltage fit.
 
 - **Check kV.** Once the current loop compensates for back-EMF, only speed-dependent drag remains. On a low-friction joint this can be too small to measure reliably. Start at zero if the estimate is erratic, then check cruise speed.
 - **Check kA.** Noise in the fit can also affect kA. Compare it with $2\pi J_{\text{mech}}/(G k_t)$ from [§3.0.3](#303-feedforward-in-torque-mode).

@@ -1,7 +1,27 @@
 ---
 title: Software Practices
-description: How Team 2702 decides what to build, what to reuse, and when to stop tuning.
+description: Move robot code to SystemCore for 2027, then test changes one behavior at a time.
 ---
+
+## SystemCore in 2027
+
+For 2027, start with **SystemCore** and the **FIRST Driver Station**. These guides follow [WPILib 2027.1-1.0-beta](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta), released December 19, 2026. Check the release notes again at kickoff.
+
+1. **Match the software to the controller.** This beta pairs with the 2027.1.0-beta SystemCore image and FIRST Driver Station. The NI Driver Station was part of the roboRIO setup through 2026.
+2. **Import the old project into a new folder.** The [WPILib importer](https://docs.wpilib.org/en/latest/docs/software/vscode-overview/importing-last-years-robot-code.html) updates package names and regenerates the Gradle files. Reapply any custom build settings. Install compatible vendor libraries from the [version table](https://github.com/wpilibsuite/SystemcoreTesting#third-party-library-compatibility-by-wpilib-version). Alpha 8 vendor libraries won't work with this beta.
+3. **Review the Java code.** WPILib packages now start with `org.wpilib`. In a [`TimedRobot` project](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibjExamples/src/main/java/org/wpilib/templates/commandv2/Robot.java), move startup work from `robotInit()` to the constructor. Rename mode callbacks such as `autonomousInit()` and `autonomousExit()` to `autonomousStart()` and `autonomousEnd()`. Keep `@Override` so the compiler catches a missed rename.
+4. **Check the hardware mapping.** Match each device to its [CAN bus](/docs/swerve-drive/anatomy#can-buses-on-systemcore). With the robot disabled, check both states of every [Smart I/O sensor](/docs/homing/sensors#check-the-smart-io-input).
+5. **Check the field frame before running auto.** The [origin moved to midfield](/docs/localization/basics#11-poses-and-frames) and positive $x$ now points toward blue. Compare a known pose, a tag, and the first path waypoint in the same frame.
+
+### Java changes to check after import
+
+| In 2026 code | In WPILib 2027 | What to check |
+|:---|:---|:---|
+| `Timer.getFPGATimestamp()` | `Timer.getMonotonicTimestamp()` | Keep [vision timestamps](/docs/localization/wpilib-estimator#33-latency-compensation) in seconds on the odometry clock. |
+| `AprilTagFieldLayout`, `AprilTagFields` | `Field`, `Fields` | Choose the [correct field variant](/docs/vision/apriltags#34-tags-on-the-frc-field) and check the origin. |
+| `ChassisSpeeds`, `SwerveModuleState` | `ChassisVelocities`, `SwerveModuleVelocity` | Keep the return values from [desaturation](/docs/swerve-drive/kinematics#35-desaturation), [optimization and cosine scaling](/docs/swerve-drive/module-control#44-cosine-compensation). |
+| `pose.exp(twist)` | `pose.plus(twist.exp())` | The [pose exponential](/docs/localization/basics#13-integrating-the-pose-exponential) now returns a transform. |
+| `kCancelIncoming` | `CANCEL_INCOMING` in Commands v2 | Check [which command library](/docs/mechanisms/subsystems#15-subsystems-in-code) your project uses. |
 
 ## Less is more
 

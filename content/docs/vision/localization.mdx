@@ -83,7 +83,7 @@ In WPILib, `addVisionMeasurement(pose, timestamp, stdDevs)` takes the vision pos
 
 ## 1.5 Try it: one match of driving
 
-The robot drives figure-eights for 150 seconds. The default run includes wheel scale error, gyro drift, and small random slips. Each collision adds a 0.2 to 1 m jump. Front and rear cameras check for tags ten times per second. The filter uses the nearest visible tag and trusts the gyro for heading.
+The robot starts at $(0,0)$ in the [2027 field frame](/docs/localization/basics#11-poses-and-frames) and drives figure-eights for 150 seconds. The default run includes wheel scale error, gyro drift, and small random slips. Each collision adds a 0.2 to 1 m jump. Front and rear cameras check for tags ten times per second. The filter uses the nearest visible tag and trusts the gyro for heading.
 
 <OdometryDrift />
 

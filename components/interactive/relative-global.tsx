@@ -6,7 +6,7 @@ import { TAG_SIZE } from "@/lib/vision";
 import { relativeGlobalScene, relativeVsGlobal } from "@/lib/vision-sims";
 
 import { fmt, Readout, Slider, Widget } from "./controls";
-import { niceCeil, px, quantile, TAG_DRAW_SCALE, TopDownTag } from "./vision-views";
+import { CameraView, niceCeil, px, quantile, TAG_DRAW_SCALE, TopDownTag } from "./vision-views";
 
 import type { PointSample, RelativeGlobalScene } from "@/lib/vision-sims";
 
@@ -21,7 +21,6 @@ const H = 300;
 /** The scene fills the left part of the figure, the zoomed inset the right. */
 const SCENE = { x: 10, y: 10, w: 390, h: 280 };
 const INSET = { x: 425, y: 40, size: 200 };
-const HALF_FOV = (35 * Math.PI) / 180;
 
 interface ErrorViewProps {
   scene: RelativeGlobalScene;
@@ -85,27 +84,15 @@ const ErrorView = ({ scene, relative, global }: ErrorViewProps) => {
       role="img"
       aria-label="Top-down view of the camera, the tags, and the scoring point, with a zoomed view of the scoring point errors"
       className="h-auto w-full">
-      {/* Camera and its field of view. */}
-      <path
-        d={`M${sx(0)},${sy(0)} L${sx(reach)},${sy(reach * Math.tan(HALF_FOV))} L${sx(reach)},${sy(-reach * Math.tan(HALF_FOV))} Z`}
-        fill={MUTED}
-        fillOpacity={0.08}
-        stroke={MUTED}
-        strokeOpacity={0.4}
-      />
-      <rect
-        x={sx(0) - 9}
-        y={sy(0) - 7}
-        width={14}
-        height={14}
-        rx={2}
-        className="fill-fd-muted-foreground"
+      <CameraView
+        map={map}
+        reach={reach}
       />
       <text
         x={sx(0)}
         y={sy(0) + 22}
         textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
+        className="fill-fd-muted-foreground text-xs">
         camera
       </text>
 
@@ -127,7 +114,7 @@ const ErrorView = ({ scene, relative, global }: ErrorViewProps) => {
         x={sx(realTarget.center[0])}
         y={px(sy(Math.min(realTarget.center[1], layoutTarget.center[1]) - (TAG_SIZE / 2) * TAG_DRAW_SCALE) + 16)}
         textAnchor="middle"
-        className="fill-fd-foreground text-[11px]">
+        className="fill-fd-foreground text-xs">
         target tag
       </text>
       <TopDownTag
@@ -140,7 +127,7 @@ const ErrorView = ({ scene, relative, global }: ErrorViewProps) => {
         x={sx(other.center[0])}
         y={sy(other.center[1] + 0.18) - 4}
         textAnchor="middle"
-        className="fill-fd-foreground text-[11px]">
+        className="fill-fd-foreground text-xs">
         second tag
       </text>
 
@@ -178,10 +165,10 @@ const ErrorView = ({ scene, relative, global }: ErrorViewProps) => {
       />
       <text
         x={px(tx - ring - 6)}
-        y={ty}
+        y={ty - 12}
         textAnchor="end"
         dominantBaseline="middle"
-        className="fill-fd-foreground text-[11px]">
+        className="fill-fd-foreground text-xs">
         scoring point
       </text>
 
@@ -191,8 +178,9 @@ const ErrorView = ({ scene, relative, global }: ErrorViewProps) => {
         y={INSET.y}
         width={INSET.size}
         height={INSET.size}
-        rx={4}
+        rx={6}
         className="fill-fd-background stroke-fd-border"
+        strokeWidth={1.6}
       />
       {[-1, -0.5, 0.5, 1].map((f) => (
         <g key={f}>
@@ -261,14 +249,14 @@ const ErrorView = ({ scene, relative, global }: ErrorViewProps) => {
         x={cx}
         y={INSET.y - 8}
         textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
+        className="fill-fd-muted-foreground text-xs">
         zoomed about ×{fmt(zoom, 2)}
       </text>
       <text
         x={cx}
         y={INSET.y + INSET.size + 16}
         textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
+        className="fill-fd-muted-foreground text-xs">
         grid: {fmt(extent / 2)} cm, edge: ±{fmt(extent)} cm
       </text>
     </svg>

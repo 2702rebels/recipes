@@ -1,4 +1,9 @@
-import { Figure } from "./vision";
+import { ArrowDown, ArrowRight, Camera as CameraIcon, Crosshair, LocateFixed, Radio, Scan, Bot } from "lucide-react";
+
+import { cn } from "@/lib/cn";
+
+import { Arrowhead as Arrow, Figure } from "./figure";
+import { Camera, GameBall, Plate } from "./hardware";
 
 const MUTED = "var(--color-plot-muted)";
 /** The color pipeline's stages. */
@@ -8,238 +13,270 @@ const ML = "var(--color-plot-4)";
 /** Stages both share. */
 const SHARED = "var(--color-plot-3)";
 
-/** SVG arrowhead marker with its own id, so markers don't collide on a page. */
-const Arrow = ({ id, color }: { id: string; color: string }) => (
-  <marker
-    id={id}
-    viewBox="0 0 10 10"
-    refX="9"
-    refY="5"
-    markerWidth="7"
-    markerHeight="7"
-    orient="auto-start-reverse">
-    <path
-      d="M0,0 L10,5 L0,10 z"
-      fill={color}
-    />
-  </marker>
-);
-
-const W = 116;
-const H = 50;
-
-/** A pipeline stage: a rounded box with a title and a one-line note. Positioned by its top-left corner. */
-const Stage = ({ x, y, title, note, color }: { x: number; y: number; title: string; note: string; color: string }) => (
-  <g>
-    <rect
-      x={x}
-      y={y}
-      width={W}
-      height={H}
-      rx={8}
-      fill={color}
-      fillOpacity={0.1}
-      stroke={color}
-      strokeWidth={1.5}
-    />
-    <text
-      x={x + W / 2}
-      y={y + 21}
-      textAnchor="middle"
-      className="fill-fd-foreground text-[12px] font-semibold">
-      {title}
-    </text>
-    <text
-      x={x + W / 2}
-      y={y + 37}
-      textAnchor="middle"
-      className="fill-fd-muted-foreground text-[10px]">
-      {note}
-    </text>
-  </g>
-);
-
-/** A connector between stages. */
-const Link = ({ d }: { d: string }) => (
-  <path
-    d={d}
-    fill="none"
-    stroke={MUTED}
-    strokeWidth={1.5}
-    markerEnd="url(#od-arrow)"
-  />
-);
-
-/** The stages of an object detection pipeline, with the color and neural network branches side by side. */
-export const DetectionPipelineDiagram = () => {
-  // Columns and rows of the layout.
-  const col = [10, 150, 290, 430, 570];
-  const top = 20;
-  const mid = 95;
-  const low = 170;
-  const bottom = 260;
+/** Three views of one frame for either detector. Only the scored boxes change on the network path. */
+const DetectionStage = ({ stage, mask }: { stage: number; mask: boolean }) => {
+  const color = mask ? COLOR : ML;
+  const balls = [
+    [33, 48, 13],
+    [83, 27, 9],
+  ];
+  const duplicates = [
+    [23, 32, 30, 27],
+    [72, 20, 19, 19],
+  ];
   return (
-    <Figure caption="Every detector has the same outline. Only the middle differs: a color pipeline (top) or a neural network (bottom). Both produce a list of boxes, and everything after that is the same.">
-      <svg
-        viewBox="0 0 730 330"
-        role="img"
-        aria-label="Pipeline diagram: camera and preprocessing, then either a color branch or a neural network branch, then target selection, locating, publishing, and robot code"
-        className="mx-auto h-auto w-full max-w-3xl">
-        <defs>
-          <Arrow
-            id="od-arrow"
-            color={MUTED}
+    <svg
+      viewBox="0 0 116 76"
+      className="mx-auto w-full max-w-32"
+      aria-hidden>
+      <rect
+        x={1}
+        y={1}
+        width={114}
+        height={74}
+        rx={6}
+        fill="var(--color-plot-graphite)"
+        stroke="var(--color-metal)"
+      />
+      {(!mask || stage === 2) && (
+        <>
+          <path
+            d="M2 8Q2 2 8 2H108Q114 2 114 8V16H2Z"
+            fill="var(--color-metal)"
+            opacity=".4"
           />
-        </defs>
-
-        <Stage
-          x={col[0]}
-          y={mid}
-          title="Camera"
-          note="frame + timestamp"
-          color={SHARED}
-        />
-        <Link d={`M${col[0] + W},${mid + H / 2} L${col[1] - 4},${mid + H / 2}`} />
-        <Stage
-          x={col[1]}
-          y={mid}
-          title="Preprocess"
-          note="resize, color convert"
-          color={SHARED}
-        />
-
-        {/* The two branches leave from the top and bottom of Preprocess and curve into each branch. */}
-        <Link
-          d={`M${col[1] + W / 2},${mid} C${col[1] + W / 2},${top + H / 2} ${col[1] + W / 2 + 30},${top + H / 2} ${col[2] - 4},${top + H / 2}`}
-        />
-        <Link
-          d={`M${col[1] + W / 2},${mid + H} C${col[1] + W / 2},${low + H / 2} ${col[1] + W / 2 + 30},${low + H / 2} ${col[2] - 4},${low + H / 2}`}
-        />
-        <Stage
-          x={col[2]}
-          y={top}
-          title="HSV threshold"
-          note="mask of piece color"
-          color={COLOR}
-        />
-        <Link d={`M${col[2] + W},${top + H / 2} L${col[3] - 4},${top + H / 2}`} />
-        <Stage
-          x={col[3]}
-          y={top}
-          title="Clean up"
-          note="open and close"
-          color={COLOR}
-        />
-        <Link d={`M${col[3] + W},${top + H / 2} L${col[4] - 4},${top + H / 2}`} />
-        <Stage
-          x={col[4]}
-          y={top}
-          title="Blobs + filters"
-          note="size, shape, place"
-          color={COLOR}
-        />
-        <Stage
-          x={col[2]}
-          y={low}
-          title="Neural network"
-          note="raw boxes + scores"
-          color={ML}
-        />
-        <Link d={`M${col[2] + W},${low + H / 2} L${col[3] - 4},${low + H / 2}`} />
-        <Stage
-          x={col[3]}
-          y={low}
-          title="Confidence cut"
-          note="drop weak boxes"
-          color={ML}
-        />
-        <Link d={`M${col[3] + W},${low + H / 2} L${col[4] - 4},${low + H / 2}`} />
-        <Stage
-          x={col[4]}
-          y={low}
-          title="NMS"
-          note="drop duplicates"
-          color={ML}
-        />
-        <text
-          x={col[2]}
-          y={top + H + 14}
-          fill={COLOR}
-          className="text-[11px] font-medium">
-          Color pipeline
-        </text>
-        <text
-          x={col[2]}
-          y={low - 6}
-          fill={ML}
-          className="text-[11px] font-medium">
-          Neural network (on a coprocessor, often with an accelerator)
-        </text>
-
-        {/* Both branches feed the shared back end. The color branch curves around the right of the network branch. */}
-        <Link
-          d={`M${col[4] + W},${top + H / 2} Q${col[4] + W + 30},${top + H / 2} ${col[4] + W + 30},${top + H / 2 + 30} L${col[4] + W + 30},${bottom + H / 2 - 30} Q${col[4] + W + 30},${bottom + H / 2} ${col[4] + W + 18},${bottom + H / 2} L${col[4] + W + 4},${bottom + H / 2}`}
-        />
-        <Link d={`M${col[4] + W / 2},${low + H} L${col[4] + W / 2},${bottom - 4}`} />
-        <text
-          x={col[4] + W / 2 - 8}
-          y={bottom - 12}
-          textAnchor="end"
-          className="fill-fd-muted-foreground text-[10px]">
-          list of boxes
-        </text>
-
-        <Stage
-          x={col[4]}
-          y={bottom}
-          title="Pick a target"
-          note="closest, biggest, ..."
-          color={SHARED}
-        />
-        <Link d={`M${col[4]},${bottom + H / 2} L${col[3] + W + 4},${bottom + H / 2}`} />
-        <Stage
-          x={col[3]}
-          y={bottom}
-          title="Locate"
-          note="angle and distance"
-          color={SHARED}
-        />
-        <Link d={`M${col[3]},${bottom + H / 2} L${col[2] + W + 4},${bottom + H / 2}`} />
-        <Stage
-          x={col[2]}
-          y={bottom}
-          title="Publish"
-          note="with capture time"
-          color={SHARED}
-        />
-        <Link d={`M${col[2]},${bottom + H / 2} L${col[1] + W + 4},${bottom + H / 2}`} />
-        <Stage
-          x={col[1]}
-          y={bottom}
-          title="Robot code"
-          note="track, aim, drive"
-          color={SHARED}
-        />
-      </svg>
-    </Figure>
+          <path
+            d="M4 54 63 17M64 17 108 74M2 33H114 M2 64H114"
+            stroke="var(--color-metal)"
+            strokeOpacity=".34"
+            fill="none"
+          />
+        </>
+      )}
+      {balls.map(([x, y, r]) =>
+        mask && stage < 2 ? (
+          <circle
+            key={x}
+            cx={x}
+            cy={y}
+            r={r}
+            fill="var(--color-plot-glint)"
+          />
+        ) : (
+          <GameBall
+            key={x}
+            x={x}
+            y={y}
+            r={r}
+          />
+        )
+      )}
+      {mask && stage === 0 && (
+        <>
+          <path
+            d="M10 17h2M58 22h4M92 57h3M27 27h2M49 58h1M77 42h2"
+            stroke="var(--color-plot-glint)"
+            strokeWidth={3}
+          />
+          <circle
+            cx={29}
+            cy={45}
+            r={3}
+            fill="var(--color-plot-graphite)"
+          />
+          <circle
+            cx={86}
+            cy={26}
+            r={2}
+            fill="var(--color-plot-graphite)"
+          />
+        </>
+      )}
+      {!mask && stage < 2 && (
+        <g
+          fill="none"
+          stroke={ML}
+          strokeWidth={1.7}
+          strokeDasharray="3 2">
+          {duplicates.map(([x, y, w, h]) => (
+            <rect
+              key={x}
+              x={x}
+              y={y}
+              width={w}
+              height={h}
+            />
+          ))}
+          {stage === 0 && (
+            <rect
+              x={56}
+              y={48}
+              width={13}
+              height={12}
+            />
+          )}
+        </g>
+      )}
+      {(!mask || stage === 2) &&
+        balls.map(([x, y, r]) => (
+          <rect
+            key={x}
+            x={x - r - 2}
+            y={y - r - 2}
+            width={2 * r + 4}
+            height={2 * r + 4}
+            stroke={color}
+            strokeWidth={2.3}
+            fill="none"
+          />
+        ))}
+    </svg>
   );
 };
+
+/** Both detectors share the camera and all steps after the list of boxes. */
+export const DetectionPipelineDiagram = () => (
+  <Figure caption="Read from top to bottom. Both paths start with the same camera frame. The color pipeline removes speckles and fills holes. The neural network filters weak and duplicate boxes. Both send detections to the same targeting code.">
+    <div className="grid gap-2 text-center text-xs">
+      <div className="flex items-center justify-center gap-3">
+        <CameraIcon
+          size={20}
+          color={SHARED}
+        />
+        <span>Frame and timestamp</span>
+        <ArrowRight
+          size={15}
+          className="shrink-0 text-fd-muted-foreground"
+        />
+        <Scan
+          size={20}
+          color={SHARED}
+        />
+        <span>Preprocess</span>
+      </div>
+      <svg
+        viewBox="0 0 400 18"
+        aria-hidden
+        className="h-5 w-full"
+        preserveAspectRatio="none">
+        <path
+          d="M200 0V7M100 17V12Q100 7 105 7H295Q300 7 300 12V17"
+          fill="none"
+          stroke={MUTED}
+          strokeWidth={1.5}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <div className="grid grid-cols-2 divide-x divide-fd-border">
+        {[
+          {
+            title: "Color pipeline",
+            steps: [
+              ["HSV threshold", "Keep the piece color"],
+              ["Clean up", "Open and close the mask"],
+              ["Filter blobs", "Check size, shape and location"],
+            ],
+          },
+          {
+            title: "Neural network",
+            steps: [
+              ["Run the model", "Predict boxes and scores"],
+              ["Set confidence", "Drop weak detections"],
+              ["Apply NMS", "Remove duplicate boxes"],
+            ],
+          },
+        ].map(({ title, steps }, branch) => (
+          <div
+            key={title}
+            className="row-span-4 grid grid-rows-subgrid px-1.5 @lg:px-4">
+            <div className="mb-3 text-[13px] font-semibold">{title}</div>
+            {steps.map(([name, note], i) => (
+              <div key={name}>
+                {i > 0 && (
+                  <ArrowDown
+                    size={15}
+                    className="mx-auto my-1.5 text-fd-muted-foreground"
+                  />
+                )}
+                <div
+                  className={cn(
+                    "grid items-center gap-1.5 @lg:gap-3",
+                    branch === 0 ? "@lg:grid-cols-[1fr_40%] @lg:text-end" : "@lg:grid-cols-[40%_1fr] @lg:text-start"
+                  )}>
+                  <DetectionStage
+                    stage={i}
+                    mask={branch === 0}
+                  />
+                  <div className={cn(branch === 0 && "@lg:order-first")}>
+                    <div className="font-semibold">{name}</div>
+                    <div className="mt-0.5 text-pretty text-fd-muted-foreground">{note}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <svg
+        viewBox="0 0 400 18"
+        aria-hidden
+        className="h-5 w-full"
+        preserveAspectRatio="none">
+        <path
+          d="M100 0V5Q100 10 105 10H295Q300 10 300 5V0M200 10V18"
+          fill="none"
+          stroke={MUTED}
+          strokeWidth={1.5}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <div className="font-semibold">List of boxes</div>
+      <div className="mt-1 grid grid-cols-4 gap-2">
+        {(
+          [
+            [Crosshair, "Pick a target", "Closest or largest"],
+            [LocateFixed, "Locate", "Angle and distance"],
+            [Radio, "Publish", "With capture time"],
+            [Bot, "Robot code", "Track, aim, drive"],
+          ] as const
+        ).map(([Icon, name, note], i) => (
+          <div
+            key={name}
+            className="relative grid content-start justify-items-center gap-1">
+            {i > 0 && (
+              <ArrowRight
+                size={15}
+                className="absolute top-1 -left-1 -translate-x-1/2 text-fd-muted-foreground"
+              />
+            )}
+            <Icon
+              size={22}
+              color={SHARED}
+            />
+            <span className="font-semibold">{name}</span>
+            <span className="hidden text-balance text-fd-muted-foreground @sm:block">{note}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </Figure>
+);
 
 /** Side view of a camera looking down at a ball on the floor, with the angles used to find its distance. */
 export const GroundRangeDiagram = () => {
   const floor = 200;
-  const cam = { x: 70, y: 80 };
+  const cam = { x: 109, y: 50 };
   const ball = { x: 520, r: 26 };
   const ballY = floor - ball.r;
-  // The optical axis points down at about 12°, the ray to the ball center at about 13.8° (drawn steeper for clarity).
-  const axisEnd = { x: 640, y: cam.y + (640 - cam.x) * Math.tan((12 * Math.PI) / 180) };
+  // Keep the two directions far enough apart to read the angles.
+  const tilt = 7;
+  const axisEnd = { x: 640, y: cam.y + (640 - cam.x) * Math.tan((tilt * Math.PI) / 180) };
   return (
     <Figure
       caption={
         <>
-          The ray through the center of the box is intersected with a level plane at the height of the ball&apos;s
-          center. Only the angle below horizontal matters. It is the camera&apos;s tilt plus the angle of the box center
-          below the image center.
+          The orange ray drops by h − r on its way to the ball. Its angle below horizontal is α. The blue dashed line
+          shows the camera’s optical axis. The angles are separated here so you can see the difference.
         </>
       }>
       <svg
@@ -253,6 +290,22 @@ export const GroundRangeDiagram = () => {
             color={MUTED}
           />
         </defs>
+        <path
+          d={`M${cam.x} ${cam.y}H${ball.x}V${ballY}Z`}
+          fill={COLOR}
+          fillOpacity=".08"
+        />
+        <path
+          d={`M${cam.x} ${cam.y}V${ballY}H${ball.x}Z`}
+          fill={ML}
+          fillOpacity=".065"
+        />
+        <path
+          d="M20 204H640"
+          stroke="var(--color-metal)"
+          strokeWidth={6}
+          strokeDasharray="2 4"
+        />
         {/* Floor. */}
         <line
           x1={20}
@@ -266,7 +319,7 @@ export const GroundRangeDiagram = () => {
           x={636}
           y={floor + 16}
           textAnchor="end"
-          className="fill-fd-muted-foreground text-[11px]">
+          className="fill-fd-muted-foreground text-[12px]">
           carpet
         </text>
         {/* Horizontal through the camera, the optical axis, and the ray to the ball. */}
@@ -295,7 +348,7 @@ export const GroundRangeDiagram = () => {
         />
         <text
           x={axisEnd.x}
-          y={axisEnd.y - 6}
+          y={axisEnd.y - 10}
           textAnchor="end"
           fill={ML}
           className="text-[11px]">
@@ -318,31 +371,44 @@ export const GroundRangeDiagram = () => {
           stroke={MUTED}
           strokeDasharray="2 4"
         />
-        {/* Camera body on a post. */}
-        <line
-          x1={cam.x}
-          y1={cam.y}
-          x2={cam.x}
-          y2={floor}
-          className="stroke-fd-muted-foreground"
-          strokeWidth={3}
+        <Plate
+          x={76}
+          y={cam.y + 6}
+          width={14}
+          height={floor - cam.y - 8}
         />
-        <rect
-          x={cam.x - 16}
-          y={cam.y - 10}
-          width={24}
-          height={20}
-          rx={3}
-          className="fill-fd-foreground"
-          transform={`rotate(12 ${cam.x} ${cam.y})`}
+        <path
+          d="M83 75V187"
+          stroke="var(--color-plot-graphite)"
+          strokeWidth={4}
+          strokeDasharray="3 6"
         />
-        {/* Ball. */}
-        <circle
+        <Plate
+          x={55}
+          y={192}
+          width={56}
+          height={8}
+        />
+        <g transform={`translate(${cam.x} ${cam.y}) rotate(${tilt})`}>
+          <Camera />
+        </g>
+        <path
+          d="M109 56V222 M520 200V222"
+          stroke={MUTED}
+          strokeDasharray="3 4"
+        />
+        <ellipse
           cx={ball.x}
-          cy={ballY}
+          cy={floor - 1}
+          rx={34}
+          ry={4}
+          fill="var(--color-plot-graphite)"
+          opacity={0.22}
+        />
+        <GameBall
+          x={ball.x}
+          y={ballY}
           r={ball.r}
-          fill="var(--color-fuel)"
-          className="stroke-fd-foreground"
         />
         <circle
           cx={ball.x}
@@ -357,8 +423,8 @@ export const GroundRangeDiagram = () => {
           stroke={COLOR}
         />
         <text
-          x={cam.x + 128}
-          y={cam.y + 18}
+          x={cam.x + 132}
+          y={cam.y + 32}
           fill={COLOR}
           className="text-[13px] italic">
           α
@@ -412,8 +478,8 @@ export const GroundRangeDiagram = () => {
           d
         </text>
         <text
-          x={cam.x + 4}
-          y={cam.y - 18}
+          x={cam.x - 44}
+          y={cam.y - 26}
           className="fill-fd-foreground text-[12px]">
           camera
         </text>

@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import { Arrowhead, Comparison, Figure, Key } from "./figure";
+import { ArmLink, Hub, Plate, Slide } from "./hardware";
 
-import { Figure } from "./vision";
-
+const EDGE = "var(--color-plot-graphite)";
 const INK = "var(--color-fd-foreground)";
 const MUTED = "var(--color-plot-muted)";
 const METAL = "var(--color-metal)";
@@ -9,23 +9,6 @@ const MOTION = "var(--color-plot-4)";
 /** The reference: the sensor, stop, or encoder that tells the robot where the mechanism is. */
 const REF = "var(--color-plot-2)";
 const OK = "var(--color-plot-3)";
-
-/** SVG arrowhead marker. Each diagram gives its own `id` so markers don't collide on a page. */
-const Arrowhead = ({ id, color }: { id: string; color: string }) => (
-  <marker
-    id={id}
-    viewBox="0 0 10 10"
-    refX="8"
-    refY="5"
-    markerWidth="6"
-    markerHeight="6"
-    orient="auto-start-reverse">
-    <path
-      d="M0,0 L10,5 L0,10 z"
-      fill={color}
-    />
-  </marker>
-);
 
 /** Point on a circle, `angle` in degrees counterclockwise from +x, with screen y pointing down. */
 const onCircle = (cx: number, cy: number, r: number, angle: number): [number, number] => {
@@ -50,205 +33,250 @@ const teeth = (cx: number, cy: number, r: number, n: number) =>
     return `M${x0},${y0}L${x1},${y1}`;
   }).join("");
 
-/** A horizontal rail with a carriage on it, the base of the hard stop and limit switch panels. */
-const Slide = ({ carriage }: { carriage: number }) => (
-  <g>
-    <line
-      x1={20}
-      y1={104}
-      x2={160}
-      y2={104}
-      stroke={METAL}
-      strokeWidth={6}
-      strokeLinecap="round"
-    />
-    <rect
-      x={carriage}
-      y={78}
-      width={44}
-      height={22}
-      rx={3}
-      fill={METAL}
-      fillOpacity={0.35}
-      stroke={INK}
-      strokeWidth={1.5}
-    />
-  </g>
-);
-
-const PANEL_W = 176;
-const BASE = 160;
-
-/** The common ways to find a mechanism's zero, side by side, with the reference part highlighted. */
+/** The reference is orange in each drawing. */
 export const HomingStrategies = () => {
-  const panels: { title: string; sub: string; sub2: string; body: ReactNode }[] = [
-    {
-      title: "Hard stop",
-      sub: "Start on it, or drive into it",
-      sub2: "No sensor needed",
+  const panels = [
+    ...[false, true].map((sw) => ({
+      title: sw ? "Limit switch" : "Hard stop",
+      sub: sw ? "Trips on contact" : "Physical end of travel",
+      sub2: sw ? "Usually at one end" : "No sensor required",
       body: (
         <g>
-          <Slide carriage={74} />
-          <rect
-            x={22}
-            y={66}
-            width={14}
-            height={34}
-            fill={REF}
-            fillOpacity={0.8}
-            stroke={REF}
-          />
-          <line
-            x1={112}
-            y1={64}
-            x2={52}
-            y2={64}
+          <defs>
+            <Arrowhead
+              id={sw ? "hs-switch" : "hs-stop"}
+              color={MOTION}
+            />
+          </defs>
+          <g transform="translate(16 98)">
+            <Slide
+              width={144}
+              carriage={sw ? 101 : 81}
+            />
+            {sw ? (
+              <>
+                <Plate
+                  x={9}
+                  y={-20}
+                  width={32}
+                  height={20}
+                  color={REF}
+                />
+                <Hub
+                  x={16}
+                  y={-7}
+                  r={4}
+                />
+                <Hub
+                  x={33}
+                  y={-7}
+                  r={4}
+                />
+                <path
+                  d="M14 -20 54 -30"
+                  stroke={REF}
+                  strokeWidth={4}
+                  strokeLinecap="round"
+                />
+                <Hub
+                  x={55}
+                  y={-30}
+                  r={6}
+                />
+                <path
+                  d="M-6 -5H9M-6 -11H9"
+                  stroke={MUTED}
+                  strokeWidth={2}
+                />
+              </>
+            ) : (
+              <>
+                <path
+                  d="M4 -3 24 -37V-3Z"
+                  fill={REF}
+                  stroke={EDGE}
+                />
+                <Plate
+                  x={21}
+                  y={-41}
+                  width={12}
+                  height={43}
+                  color={REF}
+                />
+                <Plate
+                  x={1}
+                  y={-5}
+                  width={34}
+                  height={9}
+                  color={REF}
+                />
+                <path
+                  d="M34 -35V-8"
+                  stroke={EDGE}
+                  strokeWidth={3}
+                />
+                <Hub
+                  x={10}
+                  y={0}
+                  r={4}
+                />
+                <Hub
+                  x={27}
+                  y={0}
+                  r={4}
+                />
+              </>
+            )}
+          </g>
+          <path
+            d={sw ? "M137 46H80" : "M119 46H61"}
             stroke={MOTION}
-            strokeWidth={2.5}
-            markerEnd="url(#hs-motion)"
+            strokeWidth={2.8}
+            markerEnd={sw ? "url(#hs-switch)" : "url(#hs-stop)"}
           />
         </g>
       ),
-    },
-    {
-      title: "Limit switch",
-      sub: "Pressed at one position",
-      sub2: "Usually at an end of travel",
-      body: (
-        <g>
-          <Slide carriage={84} />
-          <rect
-            x={24}
-            y={80}
-            width={22}
-            height={18}
-            rx={2}
-            fill={REF}
-            fillOpacity={0.8}
-            stroke={REF}
-          />
-          <line
-            x1={44}
-            y1={82}
-            x2={66}
-            y2={70}
-            stroke={REF}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-          />
-          <circle
-            cx={67}
-            cy={70}
-            r={3}
-            fill={REF}
-          />
-          <line
-            x1={122}
-            y1={62}
-            x2={74}
-            y2={62}
-            stroke={MOTION}
-            strokeWidth={2.5}
-            markerEnd="url(#hs-motion)"
-          />
-        </g>
-      ),
-    },
+    })),
     {
       title: "Hall effect sensor",
-      sub: "Sees a magnet",
-      sub2: "Anywhere in the travel",
+      sub: "Detects a magnet",
+      sub2: "Anywhere along the path",
       body: (
         <g>
+          <defs>
+            <Arrowhead
+              id="hs-hall"
+              color={MOTION}
+            />
+          </defs>
           <path
-            d={arc(88, 170, 96, 35, 145)}
+            d={arc(88, 172, 94, 38, 142)}
+            stroke={EDGE}
+            strokeWidth={20}
             fill="none"
+          />
+          <path
+            d={arc(88, 172, 94, 38, 142)}
             stroke={METAL}
-            strokeWidth={10}
+            strokeWidth={17}
+            fill="none"
           />
-          <rect
-            x={81}
-            y={58}
-            width={14}
-            height={10}
-            fill={INK}
-            fillOpacity={0.7}
+          <path
+            d={arc(88, 172, 94, 40, 140)}
+            stroke={EDGE}
+            strokeWidth={5}
+            strokeDasharray="3 8"
+            fill="none"
           />
-          <rect
+          <Plate
             x={78}
-            y={24}
+            y={60}
             width={20}
-            height={14}
-            rx={2}
-            fill={REF}
-            fillOpacity={0.8}
+            height={10}
+            color={EDGE}
+          />
+          <path
+            d="M22 19H59Q67 19 67 26H76M22 25H56Q61 25 61 32H76"
+            fill="none"
+            stroke={MUTED}
+            strokeWidth={2}
+          />
+          <Plate
+            x={72}
+            y={18}
+            width={32}
+            height={22}
+            color={REF}
+            radius={3}
+          />
+          <Hub
+            x={79}
+            y={28}
+            r={4}
+          />
+          <Hub
+            x={97}
+            y={28}
+            r={4}
+          />
+          <path
+            d="M81 40H95"
             stroke={REF}
+            strokeWidth={5}
           />
           {[7, 13].map((r) => (
             <path
               key={r}
-              d={arc(88, 58, r, 35, 145)}
-              fill="none"
+              d={arc(88, 60, r, 28, 152)}
               stroke={REF}
-              strokeWidth={1.2}
-              strokeDasharray="2 2"
+              strokeWidth={2}
+              fill="none"
             />
           ))}
           <path
-            d={arc(88, 170, 72, 120, 60)}
+            d={arc(88, 172, 67, 126, 54)}
             fill="none"
             stroke={MOTION}
-            strokeWidth={2.5}
-            markerEnd="url(#hs-motion)"
+            strokeWidth={2.8}
+            markerEnd="url(#hs-hall)"
           />
         </g>
       ),
     },
     {
       title: "Absolute encoder",
-      sub: "Knows its angle at power-up",
+      sub: "Reads at startup",
       sub2: "Within one turn",
       body: (
         <g>
-          <line
-            x1={56}
-            y1={110}
-            x2={130}
-            y2={72}
-            stroke={METAL}
-            strokeWidth={9}
-            strokeLinecap="round"
-          />
-          <circle
-            cx={56}
-            cy={110}
-            r={17}
-            fill={REF}
-            fillOpacity={0.25}
-            stroke={REF}
-            strokeWidth={2}
-          />
-          <line
-            x1={56}
-            y1={110}
-            x2={69}
-            y2={103.4}
-            stroke={REF}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-          />
-          <circle
-            cx={56}
-            cy={110}
-            r={3}
-            fill={INK}
-          />
+          <defs>
+            <Arrowhead
+              id="hs-joint"
+              color={MOTION}
+            />
+          </defs>
           <path
-            d={arc(56, 110, 100, 10, 48)}
+            d="M21 128 38 94H70L87 128Z"
+            fill={METAL}
+            stroke={EDGE}
+          />
+          <Plate
+            x={17}
+            y={125}
+            width={74}
+            height={8}
+          />
+          <g transform="translate(54 92) rotate(-26)">
+            <ArmLink length={79} />
+            <circle
+              r={24}
+              fill={EDGE}
+              stroke={REF}
+              strokeWidth={3}
+            />
+            <circle
+              r={19}
+              fill="none"
+              stroke={REF}
+              strokeWidth={4}
+              strokeDasharray="1.5 4.47"
+            />
+            <path
+              d="M0 0H23"
+              stroke={REF}
+              strokeWidth={4}
+            />
+            <Hub
+              r={11}
+              color={REF}
+            />
+          </g>
+          <path
+            d={arc(54, 92, 98, 3, 54)}
             fill="none"
             stroke={MOTION}
-            strokeWidth={2.5}
-            markerEnd="url(#hs-motion)"
+            strokeWidth={2.8}
+            markerEnd="url(#hs-joint)"
           />
         </g>
       ),
@@ -256,27 +284,57 @@ export const HomingStrategies = () => {
     {
       title: "Two encoders",
       sub: "Different tooth counts",
-      sub2: "More than one turn",
+      sub2: "Beyond one turn",
       body: (
         <g>
+          <defs>
+            <Arrowhead
+              id="hs-gear"
+              color={MOTION}
+            />
+          </defs>
           <circle
-            cx={88}
-            cy={114}
-            r={40}
+            cx={89}
+            cy={89}
+            r={44}
             fill={METAL}
-            fillOpacity={0.25}
-            stroke={METAL}
+            stroke={EDGE}
             strokeWidth={1.5}
           />
           <path
-            d={teeth(88, 114, 40, 60)}
-            stroke={METAL}
+            d={teeth(89, 89, 44, 60)}
+            stroke={MUTED}
+            strokeWidth={2.5}
           />
+          <circle
+            cx={89}
+            cy={89}
+            r={34}
+            fill="var(--color-fd-card)"
+            stroke={EDGE}
+          />
+          <Hub
+            x={89}
+            y={89}
+            r={12}
+          />
+          {Array.from({ length: 8 }, (_, i) => {
+            const [x, y] = onCircle(89, 89, 39, i * 45);
+            return (
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r={2}
+                fill={EDGE}
+              />
+            );
+          })}
           {[
-            { at: 132, r: 12, n: 12 },
-            { at: 48, r: 14, n: 14 },
+            { at: 135, r: 12, n: 16 },
+            { at: 45, r: 16, n: 22 },
           ].map((p) => {
-            const [x, y] = onCircle(88, 114, 40 + p.r + 3, p.at);
+            const [x, y] = onCircle(89, 89, 44 + p.r + 3, p.at);
             return (
               <g key={p.at}>
                 <circle
@@ -284,73 +342,173 @@ export const HomingStrategies = () => {
                   cy={y}
                   r={p.r}
                   fill={REF}
-                  fillOpacity={0.3}
-                  stroke={REF}
-                  strokeWidth={1.5}
+                  stroke={EDGE}
                 />
                 <path
                   d={teeth(x, y, p.r, p.n)}
                   stroke={REF}
+                  strokeWidth={2.5}
+                />
+                <Hub
+                  x={x}
+                  y={y}
+                  r={p.r * 0.65}
                 />
               </g>
             );
           })}
           <path
-            d={arc(88, 114, 26, 300, 240)}
-            fill="none"
+            d={arc(89, 89, 24, 278, 42)}
             stroke={MOTION}
             strokeWidth={2.5}
-            markerEnd="url(#hs-motion)"
+            fill="none"
+            markerEnd="url(#hs-gear)"
           />
         </g>
       ),
     },
   ];
   return (
-    <Figure
-      caption={
-        <>
-          What a mechanism can zero against. Orange marks the reference, the part that tells the robot where the
-          mechanism is. Blue arrows show the motion.
-        </>
-      }>
+    <Figure caption="Find the orange part in each mechanism. It gives the robot a reference for its position.">
+      <Comparison
+        panels={panels}
+        viewBox="0 0 176 148"
+      />
+      <Key
+        items={[
+          [REF, "Position reference"],
+          [MOTION, "Motion"],
+        ]}
+      />
+    </Figure>
+  );
+};
+
+/** Hard stops, soft limits, and setpoints along a mechanism's travel, with the margins between them. */
+export const LimitMargins = () => {
+  const sides = [false, true];
+  return (
+    <Figure caption="Leave room for the carriage to overshoot its target before reaching a soft limit. Beyond the soft limit, leave room to coast before the hard stop.">
       <svg
-        viewBox={`0 0 ${PANEL_W * 5} 220`}
+        viewBox="0 0 640 186"
         role="img"
-        aria-label="Hard stop, limit switch, hall effect sensor and magnet, absolute encoder, and two encoders on a turret gear"
-        className="mx-auto h-auto w-full max-w-4xl">
+        aria-label="A carriage between two hard stops. Each end has room for overshoot and coasting."
+        className="mx-auto h-auto w-full max-w-2xl">
         <defs>
-          <Arrowhead
-            id="hs-motion"
-            color={MOTION}
-          />
+          <pattern
+            id="lm-hatch"
+            width="7"
+            height="7"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(35)">
+            <path
+              d="M0 0V7"
+              stroke={REF}
+              strokeOpacity=".4"
+              strokeWidth="3"
+            />
+          </pattern>
         </defs>
-        {panels.map((p, i) => (
-          <g
-            key={p.title}
-            transform={`translate(${i * PANEL_W} 0)`}>
-            {p.body}
-            <text
-              x={PANEL_W / 2}
-              y={BASE + 16}
+        <rect
+          x={220}
+          y={43}
+          width={200}
+          height={78}
+          rx={4}
+          fill={MOTION}
+          fillOpacity={0.13}
+        />
+        <path
+          d="M220 121V43H420V121"
+          stroke={MOTION}
+          fill="none"
+          strokeWidth={1.5}
+        />
+        <text
+          x={320}
+          y={31}
+          textAnchor="middle"
+          fill={INK}
+          className="text-sm font-semibold">
+          Setpoint range
+        </text>
+        <g transform="translate(44 92)">
+          <Slide
+            width={552}
+            carriage={276}
+          />
+        </g>
+        {sides.map((right) => (
+          <g key={right ? "right" : "left"}>
+            <g transform={right ? "translate(640 0) scale(-1 1)" : undefined}>
+              <rect
+                x={44}
+                y={43}
+                width={84}
+                height={78}
+                fill="url(#lm-hatch)"
+              />
+              <Plate
+                x={26}
+                y={48}
+                width={18}
+                height={68}
+                color={EDGE}
+              />
+              <Hub
+                x={35}
+                y={59}
+                r={5}
+              />
+              <Hub
+                x={35}
+                y={105}
+                r={5}
+              />
+              <path
+                d="M128 37V126"
+                stroke={REF}
+                strokeDasharray="6 4"
+                strokeWidth={2.4}
+              />
+              <path
+                d="M44 129v6H128v-6m0 6H220v-6"
+                fill="none"
+                stroke={MUTED}
+              />
+              <circle
+                cx={128}
+                cy={135}
+                r={2.5}
+                fill={MUTED}
+              />
+            </g>
+            <g
               textAnchor="middle"
-              className="fill-fd-foreground text-sm font-semibold">
-              {p.title}
-            </text>
-            <text
-              x={PANEL_W / 2}
-              y={BASE + 36}
-              textAnchor="middle"
-              className="fill-fd-muted-foreground text-[13px]">
-              {p.sub}
-            </text>
-            <text
-              x={PANEL_W / 2}
-              y={BASE + 54}
-              textAnchor="middle"
-              className="fill-fd-muted-foreground text-[13px]">
-              {p.sub2}
-            </text>
+              fill={INK}
+              className="text-[13px] font-medium">
+              <text
+                x={right ? 602 : 38}
+                y={31}>
+                Hard stop
+              </text>
+              <text
+                x={right ? 512 : 128}
+                y={31}
+                fill={REF}>
+                Soft limit
+              </text>
+              <text
+                x={right ? 554 : 86}
+                y={156}>
+                Coast
+              </text>
+              <text
+                x={right ? 466 : 174}
+                y={156}>
+                Overshoot
+              </text>
+            </g>
           </g>
         ))}
       </svg>
@@ -358,121 +516,12 @@ export const HomingStrategies = () => {
   );
 };
 
-/** Hard stops, soft limits, and setpoints along a mechanism's travel, with the margins between them. */
-export const LimitMargins = () => {
-  const rail = 98;
-  const stops = [
-    { x0: 26, x1: 42 },
-    { x0: 598, x1: 614 },
-  ];
-  const soft = [112, 528];
-  const set = { x0: 196, x1: 444 };
-  const label = (x: number, y: number, text: string, color = MUTED, anchor: "start" | "middle" | "end" = "middle") => (
-    <text
-      x={x}
-      y={y}
-      textAnchor={anchor}
-      fill={color}
-      className="text-[12px]">
-      {text}
-    </text>
-  );
-  const bracket = (x0: number, x1: number, y: number) => (
-    <path
-      d={`M${x0},${y - 5}V${y}H${x1}V${y - 5}`}
-      fill="none"
-      stroke={MUTED}
-      strokeWidth={1.2}
-    />
-  );
-  return (
-    <Figure
-      caption={
-        <>
-          Layers of limits along the travel. Setpoints stay inside the soft limits, so an overshoot doesn&apos;t trip
-          them. Soft limits stay inside the hard stops, so the mechanism can coast to a stop before it hits metal. The
-          zero is often the lower hard stop itself.
-        </>
-      }>
-      <svg
-        viewBox="0 36 640 156"
-        role="img"
-        aria-label="A mechanism's travel with hard stops at each end, soft limits just inside them, and the setpoint range inside the soft limits"
-        className="mx-auto h-auto w-full max-w-2xl">
-        <line
-          x1={42}
-          y1={rail}
-          x2={598}
-          y2={rail}
-          stroke={METAL}
-          strokeWidth={6}
-        />
-        <rect
-          x={set.x0}
-          y={rail - 12}
-          width={set.x1 - set.x0}
-          height={24}
-          fill={MOTION}
-          fillOpacity={0.18}
-        />
-        {label((set.x0 + set.x1) / 2, rail - 20, "Setpoints", MOTION)}
-        <rect
-          x={298}
-          y={rail - 10}
-          width={44}
-          height={20}
-          rx={3}
-          fill={METAL}
-          fillOpacity={0.5}
-          stroke={INK}
-          strokeWidth={1.5}
-        />
-        {stops.map((s) => (
-          <rect
-            key={s.x0}
-            x={s.x0}
-            y={rail - 34}
-            width={s.x1 - s.x0}
-            height={68}
-            fill={INK}
-            fillOpacity={0.75}
-          />
-        ))}
-        {label(34, rail - 44, "Hard stop", INK)}
-        {label(606, rail - 44, "Hard stop", INK)}
-        {soft.map((x) => (
-          <line
-            key={x}
-            x1={x}
-            y1={rail - 34}
-            x2={x}
-            y2={rail + 34}
-            stroke={REF}
-            strokeWidth={2}
-            strokeDasharray="5 4"
-          />
-        ))}
-        {label(soft[0], rail - 44, "Soft limit", REF)}
-        {label(soft[1], rail - 44, "Soft limit", REF)}
-        {bracket(42, soft[0], rail + 48)}
-        {label((42 + soft[0]) / 2, rail + 64, "Room to coast")}
-        {bracket(soft[0], set.x0, rail + 48)}
-        {label((soft[0] + set.x0) / 2, rail + 82, "Room to overshoot")}
-        {bracket(soft[1], 598, rail + 48)}
-        {label((soft[1] + 598) / 2, rail + 64, "Room to coast")}
-        {bracket(set.x1, soft[1], rail + 48)}
-        {label((set.x1 + soft[1]) / 2, rail + 82, "Room to overshoot")}
-      </svg>
-    </Figure>
-  );
-};
-
 /** One panel of {@link EncoderWrap}: an arm's travel around its pivot and where the absolute reading jumps. */
 const WrapPanel = ({ wrap, title, sub, good }: { wrap: number; title: string; sub: string; good: boolean }) => {
-  const cx = 176;
+  const cx = 167;
   const cy = 140;
   const r = 78;
-  const [ax, ay] = onCircle(cx, cy, 70, 60);
+  const [jumpX, jumpY] = onCircle(cx, cy, r, wrap);
   const [w0x, w0y] = onCircle(cx, cy, r - 14, wrap);
   const [w1x, w1y] = onCircle(cx, cy, r + 14, wrap);
   const [lx, ly] = onCircle(cx, cy, r + 20, wrap);
@@ -511,20 +560,41 @@ const WrapPanel = ({ wrap, title, sub, good }: { wrap: number; title: string; su
         strokeWidth={6}
         strokeOpacity={0.7}
       />
-      <line
-        x1={cx}
-        y1={cy}
-        x2={ax}
-        y2={ay}
-        stroke={METAL}
-        strokeWidth={9}
-        strokeLinecap="round"
+      <path
+        d={`M${cx} ${cy}L${cx + r} ${cy} A${r} ${r} 0 1 0 ${onCircle(cx, cy, r, 200).join(" ")}Z`}
+        fill={MOTION}
+        fillOpacity={0.1}
       />
+      {Array.from({ length: 36 }, (_, i) => {
+        const [x, y] = onCircle(cx, cy, i % 3 === 0 ? r - 14 : r - 10, i * 10);
+        const [u, v] = onCircle(cx, cy, r - 6, i * 10);
+        return (
+          <line
+            key={i}
+            x1={x}
+            y1={y}
+            x2={u}
+            y2={v}
+            stroke={MUTED}
+            strokeWidth={i % 3 === 0 ? 1.5 : 1}
+            strokeOpacity=".65"
+          />
+        );
+      })}
+      <path
+        d={`M${cx - 53} ${cy}h106`}
+        stroke={MUTED}
+        strokeDasharray="3 4"
+      />
+      <g transform={`translate(${cx} ${cy}) rotate(-60)`}>
+        <ArmLink length={56} />
+      </g>
       <circle
-        cx={cx}
-        cy={cy}
-        r={5}
-        fill={INK}
+        cx={jumpX}
+        cy={jumpY}
+        r={12}
+        fill={color}
+        fillOpacity=".2"
       />
       <line
         x1={w0x}
@@ -563,34 +633,23 @@ const WrapPanel = ({ wrap, title, sub, good }: { wrap: number; title: string; su
 
 /** An arm that swings over the top, with the absolute encoder's wrap point inside and outside its travel. */
 export const EncoderWrap = () => (
-  <Figure
-    caption={
-      <>
-        An arm that swings over the top, from 0° (level, in front) to 200° (blue). The absolute reading jumps by a full
-        turn at the wrap point. Left: the default wrap point, half a turn from zero, is inside the travel, so an arm
-        that powers up past 180° reads a full turn off. Right: the wrap point moved to straight down, where the arm
-        never goes.
-      </>
-    }>
-    <svg
-      viewBox="0 0 640 260"
-      role="img"
-      aria-label="Two views of an arm's 200 degree travel: with the encoder's wrap point at 180 degrees, inside the travel, and at 270 degrees, outside it"
-      className="mx-auto h-auto w-full max-w-2xl">
-      <WrapPanel
-        wrap={180}
-        title="Default: jump inside the travel"
-        sub="AbsoluteSensorDiscontinuityPoint = 0.5"
-        good={false}
-      />
-      <g transform="translate(320 0)">
-        <WrapPanel
-          wrap={270}
-          title="Moved: jump outside the travel"
-          sub="AbsoluteSensorDiscontinuityPoint = 0.75"
-          good
-        />
-      </g>
-    </svg>
+  <Figure caption="The blue arc shows a 200° swing from horizontal. At 180° the encoder reading jumps a full turn during the move. Moving the jump to 270° puts it outside the arm’s travel.">
+    <div className="grid gap-2 @md:grid-cols-2">
+      {[180, 270].map((wrap) => (
+        <svg
+          key={wrap}
+          viewBox="0 0 320 268"
+          role="img"
+          aria-label={`Arm travel from 0 to 200 degrees with the encoder jump at ${wrap} degrees`}
+          className="mx-auto h-auto w-full max-w-xs">
+          <WrapPanel
+            wrap={wrap}
+            title={wrap === 180 ? "Jump inside travel" : "Jump outside travel"}
+            sub={`AbsoluteSensorDiscontinuityPoint = ${wrap / 360}`}
+            good={wrap === 270}
+          />
+        </svg>
+      ))}
+    </div>
   </Figure>
 );

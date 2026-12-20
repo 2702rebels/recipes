@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { ArmLink, Plate, Hub } from "@/components/diagrams/hardware";
 import { MOTORS } from "@/lib/motors";
 
 import { ActionButton, fmt, Readout, Slider, Widget } from "./controls";
@@ -107,66 +108,128 @@ export const BracketingSimulator = () => {
   const estimate = low !== null && high !== null && high >= low ? { kG: (high + low) / 2, kS: (high - low) / 2 } : null;
 
   // Arm drawing: pivot on the left, positive angle is up.
-  const px = 70;
-  const py = 110;
-  const len = 190;
-  const ex = px + len * Math.cos(angle);
-  const ey = py - len * Math.sin(angle);
+  const px = 62;
+  const py = 145;
+  const len = 121;
+  const degrees = (angle * 180) / Math.PI;
+  const tick = (r: number, deg: number) => [
+    (px + r * Math.cos((deg * Math.PI) / 180)).toFixed(2),
+    (py - r * Math.sin((deg * Math.PI) / 180)).toFixed(2),
+  ];
 
   return (
     <Widget title="Bracketing simulator">
       <div className="grid items-center gap-4 sm:grid-cols-[1fr_1.2fr]">
         <svg
-          viewBox="0 0 300 220"
+          viewBox="0 -14 264 318"
           role="img"
           aria-label={`Arm at ${Math.round((angle * 180) / Math.PI)} degrees from horizontal`}
           className="h-auto w-full">
-          <line
-            x1={px}
-            x2={px + len + 20}
-            y1={py}
-            y2={py}
-            className="stroke-fd-border"
+          <path
+            d="M83 27A120 120 0 0 1 83 263"
+            fill="none"
+            stroke="var(--color-plot-muted)"
+            strokeOpacity=".5"
+            strokeDasharray="3 5"
+          />
+          {Array.from({ length: 17 }, (_, i) => {
+            const deg = (i - 8) * 10;
+            const [x1, y1] = tick(143, deg);
+            const [x2, y2] = tick(deg % 30 === 0 ? 155 : 149, deg);
+            return (
+              <line
+                key={deg}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke="var(--color-plot-muted)"
+                strokeWidth={1.5}
+              />
+            );
+          })}
+          <path
+            d={`M${px} ${py}H249`}
+            stroke="var(--color-plot-muted)"
             strokeDasharray="4 4"
           />
-          {/* Below the line and past the weight, where the arm never passes. */}
           <text
-            x={px + len + 20}
-            y={py + 32}
-            textAnchor="end"
+            x={205}
+            y={py + 17}
             className="fill-fd-muted-foreground text-[10px]">
-            horizontal
+            0° level
           </text>
-          <line
-            x1={px}
-            y1={py}
-            x2={ex}
-            y2={ey}
-            stroke="var(--color-plot-1)"
-            strokeWidth={8}
-            strokeLinecap="round"
+          <path
+            d="M18 222 49 140 69 143 57 222Z"
+            fill="var(--color-metal)"
+            stroke="var(--color-plot-graphite)"
           />
-          <circle
-            cx={ex}
-            cy={ey}
-            r={14}
-            fill="var(--color-plot-2)"
+          <Plate
+            x={7}
+            y={218}
+            width={58}
+            height={12}
           />
-          <circle
-            cx={px}
-            cy={py}
-            r={9}
-            className="fill-fd-card stroke-fd-muted-foreground"
-            strokeWidth={3}
+          <path
+            d="M35 205 51 171 48 205Z"
+            fill="var(--color-plot-graphite)"
           />
+          <g transform={`translate(${px} ${py}) rotate(${-degrees})`}>
+            <ArmLink
+              length={len}
+              color="var(--color-plot-4)"
+            />
+            <Plate
+              x={len - 13}
+              y={-19}
+              width={26}
+              height={38}
+              radius={5}
+              color="var(--color-plot-2)"
+            />
+            <Hub
+              x={len}
+              r={7}
+            />
+            <path
+              d="M138 -4 145 0 138 4Z"
+              fill="var(--color-plot-2)"
+            />
+          </g>
+          <text
+            x={31}
+            y={py - 42}
+            textAnchor="middle"
+            className="fill-fd-foreground font-mono text-sm font-semibold">
+            {degrees.toFixed(1)}°
+          </text>
           {outcome === "held" && (
-            <text
-              x={ex}
-              y={ey - 24}
-              textAnchor="middle"
-              className="fill-fd-muted-foreground text-[11px]">
-              supported
-            </text>
+            <g>
+              <Plate
+                x={len + px - 19}
+                y={py + 20}
+                width={38}
+                height={8}
+              />
+              <path
+                d={`M${px + len} ${py + 28}v44`}
+                stroke="var(--color-metal)"
+                strokeWidth={9}
+              />
+              <Plate
+                x={px + len - 19}
+                y={218}
+                width={38}
+                height={12}
+              />
+              <text
+                x={px + len + 18}
+                y={243}
+                textAnchor="middle"
+                className="fill-fd-muted-foreground text-xs">
+                Support
+              </text>
+            </g>
           )}
         </svg>
 

@@ -1,4 +1,4 @@
-import { Figure } from "./vision";
+import { Figure } from "./figure";
 
 const MUTED = "var(--color-plot-muted)";
 const ODOMETRY = "var(--color-plot-3)";
@@ -25,6 +25,17 @@ const Factor = ({ x, y, to, color }: { x: number; y: number; to: number[]; color
       />
     ))}
     <rect
+      x={x - 10}
+      y={y - 10}
+      width={20}
+      height={20}
+      rx={3}
+      fill="var(--color-fd-card)"
+      stroke={color}
+      strokeWidth={1.2}
+    />
+    <rect
+      rx={1.5}
       x={x - 7}
       y={y - 7}
       width={14}
@@ -39,15 +50,65 @@ export const FactorGraphDiagram = () => (
   <Figure
     caption={
       <>
-        Circles are unknowns: the robot&apos;s pose at five moments. Squares are factors: measurements that tie poses
-        together or to the field. The solver finds the poses that disagree least with all the factors at once.
+        Read the five poses from left to right. Each circle is a pose the solver estimates. Each square is a factor.
+        Green squares link consecutive poses. Each group of four blue squares comes from one tag observation.
       </>
     }>
     <svg
-      viewBox="0 0 640 250"
+      viewBox="0 0 640 235"
       role="img"
       aria-label="Factor graph: five robot poses in a row, joined by odometry factors, with a prior on the first pose, gyro factors above, and tag-corner factors below two of the poses"
       className="mx-auto h-auto w-full max-w-2xl">
+      <g
+        textAnchor="middle"
+        fontSize={14}
+        fontWeight={550}
+        className="fill-fd-foreground">
+        <text
+          x={330}
+          y={18}>
+          Gyro readings
+        </text>
+        <text
+          x={150}
+          y={93}>
+          Odometry
+        </text>
+        <text
+          x={26}
+          y={93}>
+          Prior
+        </text>
+        <text
+          x={210}
+          y={224}>
+          4 tag corners
+        </text>
+        <text
+          x={450}
+          y={224}>
+          4 tag corners
+        </text>
+      </g>
+      <path
+        d="M90 46H570"
+        stroke={GYRO}
+        strokeWidth={33}
+        strokeOpacity={0.075}
+        strokeLinecap="round"
+      />
+      {[210, 450].map((x) => (
+        <rect
+          key={x}
+          x={x - 56}
+          y={171}
+          width={112}
+          height={34}
+          rx={6}
+          fill={VISION}
+          fillOpacity={0.1}
+        />
+      ))}
       {/* Odometry between each pair of poses. */}
       {POSES.slice(1).map((x, i) => (
         <Factor
@@ -90,6 +151,15 @@ export const FactorGraphDiagram = () => (
           <circle
             cx={x}
             cy={ROW}
+            r={R + 5}
+            stroke="var(--color-fd-foreground)"
+            strokeOpacity=".12"
+            strokeWidth={5}
+            fill="var(--color-fd-card)"
+          />
+          <circle
+            cx={x}
+            cy={ROW}
             r={R}
             className="fill-fd-card"
             stroke="var(--color-fd-foreground)"
@@ -101,32 +171,12 @@ export const FactorGraphDiagram = () => (
             textAnchor="middle"
             dominantBaseline="central"
             className="fill-fd-foreground text-[15px] italic">
-            x<tspan className="text-[11px] not-italic">{i}</tspan>
-          </text>
-        </g>
-      ))}
-      {[
-        { color: MUTED, label: "Prior (starting pose)" },
-        { color: ODOMETRY, label: "Odometry" },
-        { color: GYRO, label: "Gyro" },
-        { color: VISION, label: "Tag corner (pixels)" },
-      ].map((item, i) => (
-        <g
-          key={item.label}
-          transform={`translate(${40 + i * 150} 234)`}>
-          <rect
-            x={0}
-            y={-6}
-            width={12}
-            height={12}
-            fill={item.color}
-          />
-          <text
-            x={18}
-            y={0}
-            dominantBaseline="central"
-            className="fill-fd-muted-foreground text-xs">
-            {item.label}
+            x
+            <tspan
+              dy={4}
+              className="text-[11px] not-italic">
+              {i}
+            </tspan>
           </text>
         </g>
       ))}

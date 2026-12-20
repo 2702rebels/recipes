@@ -5,6 +5,13 @@ description: Tune Kraken X60 and X44 motors in Phoenix 6 for flywheels, turrets,
 
 Team 2702 uses [Phoenix 6](https://v6.docs.ctr-electronics.com/en/stable/) with Pro-licensed devices. We usually tune in **torque-current** mode, where we ask for motor torque in stator amps. **Voltage** mode works with or without Pro.
 
+<Callout type="warn" title="Using SystemCore in 2027?">
+  The Phoenix examples use the [2026 Java API](https://api.ctr-electronics.com/phoenix6/stable/java/).
+  As of December 20, 2026, [WPILib's compatibility table](https://github.com/wpilibsuite/SystemcoreTesting/blob/c29cd925773cd29f47d3db2bd1248486c1e066d4/README.md#third-party-library-compatibility-by-wpilib-version)
+  lists no compatible Phoenix 6 release for WPILib 2027.1-1.x. Check the [current table](https://github.com/wpilibsuite/SystemcoreTesting#third-party-library-compatibility-by-wpilib-version)
+  before using the code. Recheck configuration defaults, request names, and units in the version you install.
+</Callout>
+
 New to tuning? Start with [Foundations](/docs/guides/ctre/foundation). At the robot, jump to [Tuning Procedures](/docs/guides/ctre/procedures) and choose your mechanism.
 
 ## How this guide is organized
@@ -51,5 +58,3 @@ New to tuning? Start with [Foundations](/docs/guides/ctre/foundation). At the ro
     description="The team's procedure for steer and drive gains, stator current at wheel slip, and wheel radius, tuned on the carpet."
   />
 </Cards>
-
-These examples use the [2026 Phoenix 6 Java API](https://api.ctr-electronics.com/phoenix6/stable/java/). Check your installed version before using features such as `GravityArmPositionOffset` or gain scheduling.

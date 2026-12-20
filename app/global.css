@@ -25,6 +25,8 @@
 
   /* Bare aluminum, for frame tube and other structure in diagrams. */
   --color-metal: oklch(0.72 0.015 240);
+  --color-plot-graphite: oklch(0.3 0.025 251);
+  --color-plot-glint: oklch(0.98 0.008 230);
 
   /* Red bumpers and game pieces (yellow fuel, white coral) in robot diagrams. */
   --color-bumper: oklch(0.56 0.19 27);
@@ -69,6 +71,76 @@ html > body[data-scroll-locked] {
   overflow-x: auto;
   overflow-y: hidden;
   padding-block: 0.25rem;
+}
+
+/* Let comparisons adapt to the article width, including when both sidebars are open. */
+.recipe-figure {
+  container-type: inline-size;
+}
+
+.illustration {
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background-color: color-mix(in oklab, var(--color-fd-card), var(--color-plot-glint) 6%);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-plot-muted) 10%, transparent) 0.7px,
+    transparent 0.9px
+  );
+  background-size: 16px 16px;
+}
+
+.recipe-figure svg text[fill="var(--color-plot-2)"] {
+  fill: color-mix(in oklab, var(--color-plot-2) 80%, var(--color-fd-foreground));
+}
+
+.diagram-comparison {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 1.25rem;
+}
+
+.diagram-example {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0.35rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.diagram-example + .diagram-example {
+  border-inline-start: 1px solid var(--color-fd-border);
+}
+
+@container (30rem <= width < 39rem) {
+  .diagram-example {
+    flex-basis: 33.333%;
+    flex-grow: 0;
+  }
+
+  .diagram-example:nth-child(4) {
+    border-inline-start: none;
+  }
+}
+
+@container (width < 30rem) {
+  .diagram-comparison {
+    row-gap: 0;
+  }
+
+  .diagram-example {
+    flex-basis: 100%;
+    display: grid;
+    grid-template-columns: min(42%, 9rem) 1fr;
+    align-items: center;
+    gap: 1rem;
+    text-align: start;
+    padding-block: 0.375rem;
+  }
+
+  .diagram-example + .diagram-example {
+    border-inline-start: none;
+    border-top: 1px solid var(--color-fd-border);
+  }
 }
 
 /* Anything tagged with an output family picks up its color, a faint tint, and a matching border. */
@@ -172,6 +244,8 @@ html > body[data-scroll-locked] {
     --color-plot-zone-1: oklch(0.62 0.13 250 / 0.1);
     --color-plot-zone-2: oklch(0.72 0.14 75 / 0.14);
     --color-metal: oklch(0.72 0.015 240);
+    --color-plot-graphite: oklch(0.3 0.025 251);
+    --color-plot-glint: oklch(0.98 0.008 230);
     --color-bumper: oklch(0.56 0.19 27);
     --color-fuel: oklch(0.87 0.16 95);
     --color-coral: oklch(0.98 0 0);
@@ -186,6 +260,15 @@ html > body[data-scroll-locked] {
   .procedure-no-print,
   #nd-page > :not(h1, .prose) {
     display: none !important;
+  }
+
+  .recipe-figure {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .illustration {
+    background: var(--color-fd-background);
   }
 
   #nd-docs-layout {

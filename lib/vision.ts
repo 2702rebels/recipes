@@ -4,7 +4,7 @@
  * any number of tag corners. Pure functions with no React or DOM dependencies.
  *
  * Frames:
- * - World (field) frame uses WPILib axes: x forward, y left, z up. Meters and radians.
+ * - Local scenes use x forward, y left, z up. The 2027 field frame has +x toward blue and origin at midfield.
  * - Camera frame uses the OpenCV convention: x right, y down, z forward along the optical axis.
  */
 

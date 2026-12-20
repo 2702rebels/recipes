@@ -12,7 +12,7 @@ If the robot drives the wrong way, check the coordinate frame first. If it only 
 
 ## 3.1 Chassis speeds
 
-The robot's velocity at one moment is three numbers, called **chassis speeds** (WPILib's `ChassisSpeeds` class):
+Three numbers describe the robot's motion at one instant. WPILib 2027 stores them in [`ChassisVelocities`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpimath/src/main/java/org/wpilib/math/kinematics/ChassisVelocities.java).
 
 | Symbol | Meaning | Units |
 |:---|:---|:---|
@@ -55,7 +55,7 @@ $$
 \begin{bmatrix} v_x \\ v_y \\ \omega \end{bmatrix}
 $$
 
-Call `kinematics.toSwerveModuleStates(speeds)` on a [SwerveDriveKinematics](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/wpimath/src/main/java/edu/wpi/first/math/kinematics/SwerveDriveKinematics.java) instance. It returns one `SwerveModuleState` (speed and angle) per module, in the order you listed the module positions.
+Call `kinematics.toSwerveModuleVelocities(robotVelocity)` on a [`SwerveDriveKinematics`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpimath/src/main/java/org/wpilib/math/kinematics/SwerveDriveKinematics.java) instance. It returns one `SwerveModuleVelocity` per module, in the order you supplied the locations. Each result contains a wheel velocity in m/s and a steering angle.
 
 **Worked example.** Drive forward at 2 m/s while turning counterclockwise at 180°/s ($\omega = \pi$ rad/s), on the 0.58 m square. The front-left module at $(0.29, 0.29)$ gets:
 
@@ -99,7 +99,7 @@ $$
 
 in the robot frame. In the worked example it is 0.64 m to the robot's left ($2 / \pi$). Spinning in place puts it at the center. Driving fast while turning slowly puts it far away, and the modules point almost the same way.
 
-To pivot about the front-left wheel, pass its location to `toSwerveModuleStates(speeds, centerOfRotation)` and set both translation speeds to zero. That wheel stays still. If you also request translation, the chosen point moves at the requested velocity and the stationary center lies elsewhere.
+To pivot about the front-left wheel, pass its location to `toSwerveModuleVelocities(robotVelocity, centerOfRotation)` and set both translation speeds to zero. That wheel stays still. If you also request translation, the chosen point moves at the requested velocity and the stationary center lies elsewhere.
 
 ## 3.4 Field-relative driving
 
@@ -112,11 +112,20 @@ v_y^{\text{robot}} &= -v_x^{\text{field}} \sin\theta + v_y^{\text{field}} \cos\t
 \end{aligned}
 $$
 
-$\omega$ is the same in both frames. In WPILib, this is `ChassisSpeeds.fromFieldRelativeSpeeds(vx, vy, omega, robotAngle)`. CTRE's `SwerveRequest.FieldCentric` does it for you.
+$\omega$ is the same in both frames. In WPILib 2027, call `fieldVelocity.toRobotRelative(heading)` and keep the returned velocity. Pass the robot's field heading, including its starting orientation.
 
 **Check the sign.** If the robot faces field $+y$ (90°), commanding field $+x$ should move it to its right, along robot $-y$. Try this in the widget. A constant field command traces a straight line as the robot turns. A constant robot command traces an arc.
 
-**Alliance direction.** In a blue-origin field frame, $+x$ points from blue to red. Stick forward means $+x$ for a blue driver and $-x$ for a red driver. For CTRE's `FieldCentric` with `OperatorPerspective`, set the operator's forward direction with `setOperatorPerspectiveForward` (0° for blue, 180° for red). Apply the alliance change once.
+**Driver perspective.** In the [2027 field frame](/docs/localization/basics#11-poses-and-frames), $+x$ points toward blue. A driver looking downfield from the blue wall faces $-x$. Convert driver input to field input once, then rotate into robot coordinates.
+
+| Driver station | Push forward | Push left | Heading when facing downfield |
+|:---|:---|:---|:---|
+| Blue | $-x$ | $-y$ | 180° |
+| Red | $+x$ | $+y$ | 0° |
+
+**Try both alliances in the [widget](#32-one-module).** Set the turn rate to zero. For blue, use a heading of 180° and field $v_x = -2$ m/s. For red, use a heading of 0° and field $v_x = 2$ m/s. In both cases the robot should drive toward its own front.
+
+If a drive library already applies the driver's perspective, let it handle that step. Don't flip the pose or the turn command. Older blue-origin paths need a separate [coordinate conversion](/docs/localization/basics#11-poses-and-frames).
 
 **A wrong heading breaks it.** If the gyro's zero is off by 10°, every field-relative request is off by 10° too. Reset the heading only when the robot really faces a known direction, or set it from a vision pose.
 
@@ -132,19 +141,28 @@ $$
 
 Every module, and so the whole robot, slows to 91.5% of the request. The robot goes the same direction and turns at the same rate relative to its speed, just a little slower.
 
-In WPILib, call `SwerveDriveKinematics.desaturateWheelSpeeds(states, maxSpeed)` after `toSwerveModuleStates`. It changes the array in place. CTRE's swerve requests do it by default (`DesaturateWheelSpeeds` is true).
+In WPILib 2027, **keep the returned array** from `SwerveDriveKinematics.desaturateWheelVelocities(requested, maxSpeed)`. The original wheel requests stay unchanged.
 
 **Translation and rotation share a speed limit.** Add their velocity vectors before taking the magnitude. At full speed forward, there is nothing left over for turning, so a hard turn slows the whole robot. Teams that want to keep turning authority at full speed limit the driver's translation speed below the module's top speed.
 
 ## 3.6 Forward kinematics
 
-The reverse problem matters for odometry: from the measured module speeds and angles, what is the robot doing? Four modules give eight equations for three unknowns ($v_x$, $v_y$, $\omega$). They never agree exactly, because of noise and slip, so WPILib finds the chassis speeds that fit them best (a **least-squares** fit, using the matrix's pseudoinverse). That is `toChassisSpeeds(states)`, and `toTwist2d` does the same for the distance each module moved. [Localization Basics §1.2](/docs/localization/basics#12-odometry-step-by-step) uses it.
+The reverse problem matters for odometry: from the measured module speeds and angles, what is the robot doing? Four modules give eight equations for three unknowns ($v_x$, $v_y$, $\omega$). They never agree exactly, because of noise and slip, so WPILib finds the chassis speeds that fit them best (a **least-squares** fit, using the matrix's pseudoinverse). That is `kinematics.toChassisVelocities(measured)`, and `toTwist2d` does the same for the distance each module moved. [Localization Basics §1.2](/docs/localization/basics#12-odometry-step-by-step) uses it.
 
 When one wheel slips, it disagrees with the other three. Some teams measure that disagreement to detect slip.
 
 ## 3.7 Skew and discretization
 
-**Discretize once when you want a straight step while turning.** For a custom WPILib drive loop, call [`ChassisSpeeds.discretize(speeds, dt)`](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/wpimath/src/main/java/edu/wpi/first/math/kinematics/ChassisSpeeds.java) on robot-relative speeds before inverse kinematics. Use the time in seconds that the speeds will be held. Skip this correction if you want a constant robot-relative arc.
+**Discretize once when you want a straight step while turning.** For a custom WPILib drive loop, call `robotVelocity.discretize(dt)` before inverse kinematics and use the returned velocity. Use the time in seconds that the speeds will be held. Skip this correction if you want a constant robot-relative arc.
+
+Here is the complete conversion for a field-relative request. The inputs already use field axes. Follow the [2027 swerve example](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibjExamples/src/main/java/org/wpilib/examples/swervebot/Drivetrain.java) and keep each return value.
+
+```java
+var fieldVelocity = new ChassisVelocities(vx, vy, omega);
+var robotVelocity = fieldVelocity.toRobotRelative(heading).discretize(dt);
+var requested = kinematics.toSwerveModuleVelocities(robotVelocity);
+var targets = SwerveDriveKinematics.desaturateWheelVelocities(requested, maxSpeed);
+```
 
 **Why it drifts.** The modules hold each robot-relative command until the next update. The command turns with the robot, so the robot traces a small arc. Its net motion points halfway through the turn. At 360°/s and 50 Hz, each step turns 7.2°. That puts the robot 3.6° off course every step. This error is called **skew**.
 

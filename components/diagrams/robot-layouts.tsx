@@ -1,4 +1,5 @@
-import { Figure } from "./vision";
+import { Figure, PartNumber } from "./figure";
+import { GameBall, Hub, Plate } from "./hardware";
 
 const INK = "var(--color-fd-foreground)";
 const CARD = "var(--color-fd-card)";
@@ -20,7 +21,7 @@ const PANEL = 460;
 /** Screen x of the robot's center in each panel, and screen y of the carpet. */
 const CX = 150;
 const FLOOR = 412;
-const HEIGHT = 472;
+const HEIGHT = 428;
 /** Extra room above z = FLOOR / S (px), so the top of the 2025 reef fits. */
 const TOP = 74;
 
@@ -140,10 +141,10 @@ const Motor = ({ c, r = 1.2 }: { c: P; r?: number }) => (
       opacity={0.85}
       strokeOpacity={0.8}
     />
-    <Circle
-      c={c}
-      r={r * 0.3}
-      fill={METAL}
+    <Hub
+      x={X(c[0])}
+      y={Y(c[1])}
+      r={r1(r * S * 0.75)}
     />
   </g>
 );
@@ -170,22 +171,12 @@ const Roller = ({ c, r = 1.1 }: { c: P; r?: number }) => (
 
 /** A fuel ball (5.91 in across). */
 const Fuel = ({ c }: { c: P }) => (
-  <g>
-    <Circle
-      c={c}
-      r={2.955}
-      fill={FUEL}
-      stroke={INK}
-      strokeOpacity={0.35}
-    />
-    <Circle
-      c={add(c, [-0.9, 0.9])}
-      r={0.8}
-      fill={CORAL}
-      opacity={0.45}
-      strokeWidth={0}
-    />
-  </g>
+  <GameBall
+    x={X(c[0])}
+    y={Y(c[1])}
+    r={r1(2.955 * S)}
+    color={FUEL}
+  />
 );
 
 /** Rectangular frame tube with a row of holes, as on most FRC robots. */
@@ -273,12 +264,13 @@ const Chassis = () => (
 /** The side bumper. Drawn after the frame so it hides what is behind it, as it does from the side. */
 const Bumper = () => (
   <g>
-    <Box
-      a={[-16.75, 2.25]}
-      b={[16.75, 7.25]}
-      rx={1.1}
-      fill={BUMPER}
-      strokeOpacity={0.6}
+    <Plate
+      x={X(-16.75)}
+      y={Y(7.25)}
+      width={33.5 * S}
+      height={5 * S}
+      radius={1.1 * S}
+      color={BUMPER}
     />
     <line
       x1={X(-16)}
@@ -324,7 +316,7 @@ const Balloon = ({ n, at, to }: { n: number; at: P; to: P }) => {
       <circle
         cx={bx}
         cy={by}
-        r={9}
+        r={11}
         fill={CALLOUT}
         stroke={CARD}
         strokeWidth={2}
@@ -334,7 +326,7 @@ const Balloon = ({ n, at, to }: { n: number; at: P; to: P }) => {
         y={by}
         textAnchor="middle"
         dominantBaseline="central"
-        className="fill-fd-card text-[11px] font-bold">
+        className="fill-fd-card text-[14px] font-bold">
         {n}
       </text>
     </g>
@@ -382,25 +374,6 @@ const FlowPath = ({ d, color, marker, both }: { d: string; color: string; marker
   </g>
 );
 
-const Title = ({ title, sub }: { title: string; sub: string }) => (
-  <g>
-    <text
-      x={PANEL / 2}
-      y={FLOOR + 32}
-      textAnchor="middle"
-      className="fill-fd-foreground text-sm font-semibold">
-      {title}
-    </text>
-    <text
-      x={PANEL / 2}
-      y={FLOOR + 48}
-      textAnchor="middle"
-      className="fill-fd-muted-foreground text-xs">
-      {sub}
-    </text>
-  </g>
-);
-
 /** Shooter flywheel center, and the hood radius around it (in). The flywheel sits on the turret, ahead of the hood. */
 const FLYWHEEL: P = [-7.7, 24.6];
 const HOOD = 7;
@@ -430,11 +403,14 @@ const ShootingRobot = () => {
   ];
   const entry = polar(FLYWHEEL, BALL_PATH, 240);
   const exit = polar(FLYWHEEL, BALL_PATH, 150);
+  // Sketch the flight as a parabola tangent to the wheel at release.
+  const flight = (t: number): P => [exit[0] + 42 * t, exit[1] + 42 * Math.tan(Math.PI / 3) * t - 34 * t * t];
+  const [endX, endZ] = flight(1);
   const flow =
     `M${X(25.6)},${Y(2.955)} Q${X(21.5)},${Y(10)} ${X(16)},${Y(9.8)} ` +
     `L${X(-3)},${Y(9.6)} Q${X(INDEXER_X)},${Y(9.6)} ${X(INDEXER_X)},${Y(13.5)} ` +
     `L${X(entry[0])},${Y(entry[1])} ${arcTo(FLYWHEEL, BALL_PATH, 240, 150)} ` +
-    `Q${X(exit[0] + 5)},${Y(exit[1] + 8.7)} ${X(8)},${Y(40.5)}`;
+    `Q${X(exit[0] + 21)},${Y(exit[1] + 21 * Math.tan(Math.PI / 3))} ${X(endX)},${Y(endZ)}`;
 
   return (
     <g>
@@ -599,38 +575,45 @@ const ShootingRobot = () => {
         x={X(30)}
         y={Y(30) - 5}
         textAnchor="end"
-        className="fill-fd-muted-foreground text-[11px]">
+        className="fill-fd-muted-foreground text-[13px]">
         30 in height limit
       </text>
 
+      {[0.17, 0.41, 0.65, 0.89].map((t) => (
+        <g
+          key={t}
+          opacity={0.85 - t * 0.6}>
+          <Fuel c={flight(t)} />
+        </g>
+      ))}
       <FlowPath
         d={flow}
         color={FLOW}
         marker="rl-flow"
       />
       <text
-        x={X(8.5)}
-        y={Y(40.5) - 8}
+        x={X(endX)}
+        y={Y(endZ) - 23}
         textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
+        className="fill-fd-muted-foreground text-[13px]">
         To the hub
       </text>
       <FlowPath
         d={`M${X(15)},${Y(12.6)} L${X(21)},${Y(12.6)}`}
         color={MOTION}
-        marker="rl-motion"
+        marker="rl-shoot"
         both
       />
       <FlowPath
         d={spin(TURRET, 6.8, 1.2)}
         color={MOTION}
-        marker="rl-motion"
+        marker="rl-shoot"
         both
       />
       <FlowPath
         d={spin([3.95, 15], 2.8, 0.8)}
         color={MOTION}
-        marker="rl-motion"
+        marker="rl-shoot"
         both
       />
 
@@ -663,10 +646,6 @@ const ShootingRobot = () => {
         n={6}
         at={[-19.5, 30.5]}
         to={[-15.5, 27]}
-      />
-      <Title
-        title="Shooting robot"
-        sub="2026 style, under the 30 in height limit"
       />
     </g>
   );
@@ -827,7 +806,7 @@ const PickPlaceRobot = () => {
           y={Y(t.at[1])}
           textAnchor={t.label === "Reef" ? "start" : "end"}
           dominantBaseline="central"
-          className="fill-fd-muted-foreground text-[11px]">
+          className="fill-fd-muted-foreground text-[13px]">
           {t.label}
         </text>
       ))}
@@ -901,13 +880,13 @@ const PickPlaceRobot = () => {
       <FlowPath
         d={`M${X(0.6)},${Y(24)} L${X(0.6)},${Y(37)}`}
         color={MOTION}
-        marker="rl-motion"
+        marker="rl-place"
         both
       />
       <FlowPath
         d={arc(SCORE.pivot, 5.8, 80, 12)}
         color={MOTION}
-        marker="rl-motion"
+        marker="rl-place"
         both
       />
 
@@ -936,83 +915,83 @@ const PickPlaceRobot = () => {
         at={[-21, 28.5]}
         to={[-19.5, 21.2]}
       />
-      <Title
-        title="Pick-and-place robot"
-        sub="2025 style, placing a coral on L3"
-      />
     </g>
   );
 };
 
-const LEGENDS: { title: string; items: string[] }[] = [
+const ROBOTS = [
   {
     title: "Shooting robot",
-    items: [
-      "Intake: a roller on a slide that deploys past the bumper",
-      "Hopper: stores fuel",
-      "Spindexer: a spinning floor that feeds fuel to the indexer",
-      "Indexer: rollers that lift one ball at a time up through the turret",
-      "Turret: turns the shooter to aim",
-      "Shooter: a flywheel throws the ball along the hood",
+    top: -50,
+    sub: "2026 · Fuel to the hub",
+    motion: "rl-shoot",
+    drawing: <ShootingRobot />,
+    parts: [
+      ["Intake", "Rolls fuel over the bumper"],
+      ["Hopper", "Stores fuel"],
+      ["Spindexer", "Feeds balls to the indexer"],
+      ["Indexer", "Lifts one ball at a time"],
+      ["Turret", "Turns the shooter to aim"],
+      ["Shooter", "Launches fuel along the hood"],
     ],
   },
   {
     title: "Pick-and-place robot",
-    items: [
-      "Elevator: a fixed stage, a moving stage, and the carriage",
-      "Arm: pivots on the elevator carriage",
-      "End effector: rollers built into the arm, holding a coral",
-      "Floor pickup (faded): the same arm and end effector, lowered to pick coral off the carpet",
-      "Climber: a hook that latches onto the cage",
+    top: -TOP,
+    sub: "2025 · Coral onto L3",
+    motion: "rl-place",
+    drawing: <PickPlaceRobot />,
+    parts: [
+      ["Elevator", "Raises the carriage"],
+      ["Arm", "Pivots on the carriage"],
+      ["End effector", "Grips coral with rollers"],
+      ["Floor pickup", "Arm lowered to the carpet"],
+      ["Climber", "Hooks onto the cage to climb"],
     ],
   },
 ];
 
-/** Side views of a typical shooting robot and a typical pick-and-place robot, drawn to scale, with numbered parts. */
+/** Both views have the same pixels per inch and keep their own legend on narrow screens. */
 export const RobotLayouts = () => (
-  <Figure
-    caption={
-      <>
-        Side views drawn to the same scale, front on the right, with game pieces at their real size. The green dashed
-        line is the path a ball takes, from the carpet to the hub. The orange arrows show how mechanisms move. The faded
-        arm shows the pick-and-place robot&apos;s floor pickup pose.
-      </>
-    }>
-    <svg
-      viewBox={`0 ${-TOP} ${PANEL * 2} ${HEIGHT + TOP}`}
-      role="img"
-      aria-label="Side views of a shooting robot with an intake, hopper, indexer, and shooter, and of a pick-and-place robot with an elevator, an arm with a built-in end effector that also picks coral off the carpet, and a climber, placing a coral on the reef"
-      className="mx-auto h-auto w-full max-w-4xl">
-      <defs>
-        <Arrowhead
-          id="rl-flow"
-          color={FLOW}
-        />
-        <Arrowhead
-          id="rl-motion"
-          color={MOTION}
-        />
-      </defs>
-      <ShootingRobot />
-      <g transform={`translate(${PANEL} 0)`}>
-        <PickPlaceRobot />
-      </g>
-    </svg>
-    <div className="mx-auto mt-3 mb-5 grid max-w-3xl gap-x-8 gap-y-3 text-left text-xs sm:grid-cols-2">
-      {LEGENDS.map((l) => (
-        <div key={l.title}>
-          <div className="mb-1 font-semibold text-fd-foreground">{l.title}</div>
-          <ol className="m-0 flex list-none flex-col gap-1 p-0">
-            {l.items.map((item, i) => (
+  <Figure caption="Both robots face right and use the same scale. Follow the dashed green line to trace a ball through the shooter. Orange arrows show motion. The faded arm shows the floor pickup position.">
+    <div className="grid gap-x-5 gap-y-6 @xl:grid-cols-2">
+      {ROBOTS.map(({ title, sub, motion, drawing, parts, top }) => (
+        <div
+          key={title}
+          className="min-w-0">
+          <div className="text-center text-sm font-semibold">{title}</div>
+          <div className="text-center text-xs text-fd-muted-foreground">{sub}</div>
+          <div className="mx-auto flex w-full max-w-[460px] items-end @xl:aspect-[460/502]">
+            <svg
+              viewBox={`0 ${top} ${PANEL} ${HEIGHT - top}`}
+              role="img"
+              aria-label={`${title}, side view. ${sub}. Numbered parts listed below.`}
+              className="mx-auto h-auto w-full max-w-[460px]">
+              <defs>
+                {motion === "rl-shoot" && (
+                  <Arrowhead
+                    id="rl-flow"
+                    color={FLOW}
+                  />
+                )}
+                <Arrowhead
+                  id={motion}
+                  color={MOTION}
+                />
+              </defs>
+              {drawing}
+            </svg>
+          </div>
+          <ol className="mx-auto mt-2 grid max-w-[460px] list-none gap-1.5 border-t border-fd-border pt-3 text-xs">
+            {parts.map(([part, detail], n) => (
               <li
-                key={item}
-                className="m-0 flex items-center gap-2">
-                <span
-                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-fd-card"
-                  style={{ background: CALLOUT }}>
-                  {i + 1}
+                key={part}
+                className="flex items-baseline gap-2">
+                <PartNumber n={n + 1} />
+                <span className="grid gap-y-0.5 @2xl:grid-cols-[5.75rem_1fr] @2xl:gap-x-1">
+                  <strong className="font-semibold">{part}</strong>
+                  <span className="text-fd-muted-foreground">{detail}</span>
                 </span>
-                {item}
               </li>
             ))}
           </ol>

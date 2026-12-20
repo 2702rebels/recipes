@@ -80,7 +80,7 @@ export const predictPath = (
 
 /**
  * Moves a field pose `[x, y, heading]` along a constant robot-relative velocity for `dt` seconds. The robot turns as it
- * goes, so it follows an arc (the pose exponential, WPILib's `Pose2d.exp`).
+ * goes, so it follows an arc (the pose exponential, WPILib's `Twist2d.exp`).
  */
 export const driveArc = ([x, y, heading]: [number, number, number], speeds: ChassisSpeeds, dt: number) => {
   const dTheta = speeds.omega * dt;
@@ -94,9 +94,9 @@ export const driveArc = ([x, y, heading]: [number, number, number], speeds: Chas
 };
 
 /**
- * WPILib's `ChassisSpeeds.discretize`: the robot-relative speeds that, held for `dt` seconds along an arc, end where
- * the requested speeds would put the robot if it moved in a straight line while turning. It takes the pose log of the
- * requested movement and divides by `dt`.
+ * WPILib's `ChassisVelocities.discretize` returns the robot-relative speeds that, held for `dt` seconds, end where
+ * the robot would arrive by translating and turning independently. It divides the log of the requested transform
+ * by `dt`.
  */
 export const discretize = ({ vx, vy, omega }: ChassisSpeeds, dt: number): ChassisSpeeds => {
   const x = vx * dt;

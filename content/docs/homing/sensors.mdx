@@ -23,11 +23,17 @@ The Talon FX built into a Kraken X60 [doesn't accept a wired limit switch direct
 | Route | How | Notes |
 |:---|:---|:---|
 | **Remote limit** | Connect the sensor to CANdi input S1. In `HardwareLimitSwitchConfigs`, set `ReverseLimitSource` to `RemoteCANdiS1` and `ReverseLimitRemoteSensorID` to the CANdi's ID. S2 and forward limits work similarly. | Check that `S1Closed` indicates contact. With `ReverseLimitEnable` on (the default), the Talon blocks reverse drive while the limit is active. Use `ReverseLimitAutosetPositionEnable` and `ReverseLimitAutosetPositionValue` to set position on contact. |
-| **roboRIO digital input** | Use WPILib's `DigitalInput` on a DIO port. Convert its reading into an active signal, inverting it for an active-low sensor. | Call `setPosition()` once on the chosen edge. To block motion as well, pass the active signal to `LimitReverseMotion` or `LimitForwardMotion` on each applicable request. |
+| **SystemCore Smart I/O** | Read the channel with WPILib's [`DigitalInput`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/hardware/discrete/DigitalInput.java). Convert the raw level to a boolean that means “at the limit.” | Call `setPosition()` once on the chosen edge. To block motion as well, pass the active signal to `LimitReverseMotion` or `LimitForwardMotion` on each applicable request. |
 
 Other remote sources include `RemoteCANrange` and `RemoteCANcoder`. With a CANcoder, the limit asserts when magnet strength goes from bad (red) to adequate (orange) or good (green).
 
 Use a directional limit at the end of travel. For a turret that must pass through home, read the index in code so it can trigger a position check without blocking rotation.
+
+### Check the Smart I/O input
+
+1. **Identify the board.** SystemCore has [six Smart I/O channels](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/hal/src/main/native/systemcore/PortsInternal.hpp), numbered 0 through 5. Check the connector pinout, power, and signal voltage for your sensor and board before connecting it.
+2. **Check the idle level.** [WPILib's hardware revision notes](https://github.com/wpilibsuite/SystemcoreTesting/blob/c29cd925773cd29f47d3db2bd1248486c1e066d4/README.md#io) specify pull-ups on production and beta boards. An open switch reads high. A normally open switch that closes to ground reads low when pressed. Early alpha boards used pull-downs. The software version alone doesn't identify the hardware.
+3. **Test with the robot disabled.** Log the raw reading and the “at limit” flag. Trigger and release the sensor. For an active-low input, `boolean atLimit = !input.get();` should become true only while triggered. Check what a disconnected sensor reports before relying on it for homing.
 
 ## 4.3 Zeroing on the fly
 
@@ -85,7 +91,7 @@ With the defaults, the 50:1 turret is 1.2° from home in a 3° window. The rotor
 3. **Read before setting position.** [`getRotorPosition()`](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/hardware/core/CoreTalonFX.html#getRotorPosition()) reports a position affected by the configured rotor offset and by `setPosition()`. Use the same offset as during calibration and read before the first position reset.
 4. **Seed once per controller boot.** After a successful reset, use the motor's encoder to track the turret. Clear the homed flag after a controller reboot. To re-home without rebooting, track and undo the shift caused by the position reset. A robot code restart alone doesn't guarantee a fresh motor reading.
 
-This sketch uses a WPILib `DigitalInput` wired active-low. It assumes `SensorToMechanismRatio` equals the gear ratio and both angles increase in the same direction.
+This sketch assumes a [verified active-low Smart I/O signal](#check-the-smart-io-input). It uses `org.wpilib.driverstation.RobotState` and `org.wpilib.math.util.MathUtil`. It assumes `SensorToMechanismRatio` equals the gear ratio and both angles increase in the same direction.
 
 ```java
 private boolean seedAttempted = true; // Clear only after verifying a fresh, unseeded motor controller boot.
@@ -94,7 +100,8 @@ private static final double HOME_ROTOR_ANGLE = 0.37; // Rotor angle (rotations) 
 
 @Override
 public void periodic() {
-  if (homed || seedAttempted || !RobotState.isDisabled() || homeSensor.get()) return;
+  boolean atHome = !homeSensor.get(); // Active-low sensor.
+  if (homed || seedAttempted || !RobotState.isDisabled() || !atHome) return;
   var rotor = motor.getRotorPosition();
   if (!freshAndStationary(rotor)) return;
   double turns = MathUtil.inputModulus(rotor.getValueAsDouble() - HOME_ROTOR_ANGLE, -0.5, 0.5);

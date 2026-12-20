@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Chassis, Tread } from "@/components/diagrams/hardware";
 import { MOTORS } from "@/lib/motors";
 import {
   desaturate,
@@ -99,6 +100,14 @@ const ArrowLine = ({
 /** The robot's frame outline at a field pose, with a bar on its front edge. */
 const Frame = ({ pose, color, opacity = 1 }: { pose: [number, number, number]; color: string; opacity?: number }) => {
   const [x, y, heading] = pose;
+  if (opacity === 1) {
+    return (
+      <g
+        transform={`translate(${sx(x)} ${sy(y)}) rotate(${90 - (heading * 180) / Math.PI}) scale(${(FRAME * K) / 120})`}>
+        <Chassis />
+      </g>
+    );
+  }
   const h = FRAME / 2;
   const corners = [
     [h, h],
@@ -172,10 +181,10 @@ export const SwerveKinematics = () => {
   const over = requested.some((s) => s.speed > MAX_SPEED + 1e-9);
 
   return (
-    <Widget title="Swerve kinematics: chassis speeds to module states">
+    <Widget title="Swerve kinematics: chassis to wheel velocities">
       <div className="grid gap-4 sm:grid-cols-2">
         <Segmented
-          label="Driver input"
+          label="Velocity frame"
           value={frame}
           onChange={setFrame}
           options={[
@@ -193,7 +202,7 @@ export const SwerveKinematics = () => {
           ]}
         />
         <Slider
-          label={fieldRelative ? "vx (toward the red wall)" : "vx (robot forward)"}
+          label={fieldRelative ? "vx (toward the blue wall)" : "vx (robot forward)"}
           value={vx}
           min={-4}
           max={4}
@@ -202,7 +211,7 @@ export const SwerveKinematics = () => {
           onChange={setVx}
         />
         <Slider
-          label={fieldRelative ? "vy (field left)" : "vy (robot left)"}
+          label={fieldRelative ? "vy (left when facing blue)" : "vy (robot left)"}
           value={vy}
           min={-4}
           max={4}
@@ -220,7 +229,7 @@ export const SwerveKinematics = () => {
           onChange={setTurn}
         />
         <Slider
-          label="Robot heading (gyro)"
+          label="Robot heading (0° faces blue)"
           value={headingDeg}
           min={-180}
           max={180}
@@ -273,7 +282,7 @@ export const SwerveKinematics = () => {
           y={sy(-1.35)}
           dominantBaseline="middle"
           className="fill-fd-muted-foreground text-[11px]">
-          field +x
+          +x toward blue
         </text>
         <text
           x={sx(-2.29)}
@@ -336,15 +345,17 @@ export const SwerveKinematics = () => {
           return (
             <g key={m.name}>
               {/* The wheel, drawn larger than life so its direction is easy to see. */}
-              <line
-                x1={sx(wheel(-0.08)[0])}
-                y1={sy(wheel(-0.08)[1])}
-                x2={sx(wheel(0.08)[0])}
-                y2={sy(wheel(0.08)[1])}
-                stroke={ROBOT_COLOR}
-                strokeWidth={8}
-                strokeLinecap="round"
-              />
+              <g transform={`translate(${sx(center[0])} ${sy(center[1])}) rotate(${90 - (a * 180) / Math.PI})`}>
+                <circle
+                  r={11}
+                  fill="var(--color-fd-card)"
+                  stroke={ROBOT_COLOR}
+                  strokeWidth={1.4}
+                />
+                <g transform="scale(.62)">
+                  <Tread />
+                </g>
+              </g>
               {requested[i].speed - delivered[i].speed > 0.01 && (
                 <ArrowLine
                   from={wheel(0.09)}

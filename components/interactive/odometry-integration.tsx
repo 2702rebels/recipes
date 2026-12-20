@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Chassis } from "@/components/diagrams/hardware";
 import {
   simulateIntegration,
   type IntegrationMethod,
@@ -60,6 +61,13 @@ const Robot = ({
       stroke={color}
       strokeWidth={2}
     />
+    {filled && (
+      <g
+        opacity={0.65}
+        transform={`rotate(90) scale(${size / 120})`}>
+        <Chassis wheels />
+      </g>
+    )}
     <line
       x1={size / 2 - 3}
       y1={-size * 0.3}

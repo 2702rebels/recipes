@@ -134,8 +134,9 @@ GTSAM has no official Java bindings. Team 100 has built Java bindings on Java's 
 - [Discussion on Chief Delphi](https://www.chiefdelphi.com/t/gtsam-using-java/518297), with progress updates and advice from WPILib developers
 
 <Callout type="warn" title="Community project, experimental">
-  As of September 2026, this is experimental work by Team 100, not an official WPILib or vendor library. It is aimed
-  at the 2027 control system (SystemCore) and needs Java 25. Expect the API to change.
+  Team 100 [ran the solver on SystemCore](https://www.chiefdelphi.com/t/gtsam-using-java/518297/5) with simulated
+  sensor data in April 2026. The community build used Java 25. Check the native library and Java bindings against
+  your [2027 WPILib version](/docs/practices/software#systemcore-in-2027) before relying on them.
 </Callout>
 
 This Java sketch uses the community bindings. Supply initial guesses for both poses, the camera calibration, and the noise models.

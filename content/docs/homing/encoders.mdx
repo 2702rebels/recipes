@@ -24,7 +24,7 @@ Many FRC absolute encoders read a magnet on a rotating shaft. Two common ways to
 | Kind | Reads | Connects to |
 |:---|:---|:---|
 | **CAN magnetic encoder** (CTRE CANcoder) | A magnet fixed to the end of a shaft, or held in a housing that slides over a hex shaft | The CAN bus. A Talon FX can use it as its feedback sensor. |
-| **Duty-cycle (PWM) absolute encoder**, such as a through-bore encoder | A magnet in a housing that slides over a hex shaft | A roboRIO digital input, read with WPILib's `DutyCycleEncoder`. Or a CTRE CANdi, which a Talon FX can also use as its feedback sensor. |
+| **Duty-cycle (PWM) absolute encoder**, such as a through-bore encoder | A magnet in a housing that slides over a hex shaft | Use WPILib's [`DutyCycleEncoder`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/hardware/rotation/DutyCycleEncoder.java) on a compatible [SystemCore Smart I/O channel](/docs/homing/sensors#check-the-smart-io-input). Check `isConnected()` before trusting the reading. A CTRE CANdi can instead supply feedback to a Talon FX. |
 
 A **potentiometer** is another absolute sensor. It is a variable resistor that turns with the shaft and is read as an analog voltage. A multi-turn potentiometer covers several turns, and a string potentiometer measures straight-line distance, such as an elevator's height. They are cheap and simple, but noisier than magnetic encoders, and they wear.
 

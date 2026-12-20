@@ -50,7 +50,7 @@ Choosing a drivetrain? Start with [Why Swerve](/docs/swerve-drive/drivetrains). 
 | Traction | Mecanum wheels also move sideways, but push through rollers. Swerve turns the whole tread to face the direction of travel. | [Why Swerve](/docs/swerve-drive/drivetrains#15-what-swerve-gives-you) |
 | Absolute encoder | A steering-axis encoder resolves the wheel direction at startup, even when several directions share a rotor angle. | [Anatomy of a Swerve Drive](/docs/swerve-drive/anatomy#23-the-absolute-encoder) |
 | One formula per module | Add the chassis translation and the module's velocity around the center as vectors. | [Swerve Kinematics](/docs/swerve-drive/kinematics#32-one-module) |
-| Field-relative | Rotate the field request by the negative of the robot heading, so "up the stick" is always "up the field". | [Swerve Kinematics](/docs/swerve-drive/kinematics#34-field-relative-driving) |
+| Field-relative | Map stick forward to field $-x$ on blue and $+x$ on red, then rotate by the negative of the robot heading. | [Swerve Kinematics](/docs/swerve-drive/kinematics#34-field-relative-driving) |
 | Desaturate, don't clip | If one module is asked to go too fast, slow every module by the same factor so the robot keeps its direction. | [Swerve Kinematics](/docs/swerve-drive/kinematics#35-desaturation) |
 | Never turn more than 90° | Reverse the wheel and turn the short way instead. | [Commanding the Modules](/docs/swerve-drive/module-control#42-never-turn-more-than-90) |
 | Gearing is a trade | A faster ratio raises top speed but gives less wheel torque per stator amp. The best one depends on how far the robot usually sprints. | [Speed, Acceleration, and Traction](/docs/swerve-drive/performance#54-choosing-a-gear-ratio) |

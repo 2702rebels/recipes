@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { Camera } from "@/components/diagrams/hardware";
 import { cameraLookingAlong, cameraYaw, DEFAULT_CAMERA, focalFromFov, TAG_SIZE } from "@/lib/vision";
 import { planarAmbiguity } from "@/lib/vision-sims";
 
@@ -33,70 +34,73 @@ const TopDown = ({ tag, cam, alt, hfov }: { tag: Tag; cam: CameraPose; alt: Came
   const half = (TAG_SIZE / 2) * 3; // Drawn three times larger so it stays visible.
   const right = [-Math.sin(tag.yaw), Math.cos(tag.yaw)];
 
-  const cameraMark = (pose: CameraPose, color: string, label: string) => {
+  const cameraMark = (pose: CameraPose, color: string) => {
     const yaw = cameraYaw(pose);
     const [x, y] = [pose.c[0], pose.c[1]];
-    const reach = 0.5;
+    const reach = Math.min(0.5, 46 / k);
     const a = yaw + (hfov / 2) * DEG;
     const b = yaw - (hfov / 2) * DEG;
     return (
       <g>
+        <line
+          x1={sx(x)}
+          y1={sy(y)}
+          x2={sx(tag.center[0])}
+          y2={sy(tag.center[1])}
+          stroke={color}
+          opacity=".62"
+          strokeDasharray="5 4"
+        />
         <path
           d={`M${sx(x)},${sy(y)} L${sx(x + reach * Math.cos(a))},${sy(y + reach * Math.sin(a))} L${sx(x + reach * Math.cos(b))},${sy(y + reach * Math.sin(b))} Z`}
           fill={color}
           fillOpacity={0.15}
           stroke={color}
         />
+        <g transform={`translate(${sx(x)} ${sy(y)}) rotate(${px(-yaw / DEG)}) scale(.55)`}>
+          <Camera />
+        </g>
         <circle
           cx={sx(x)}
           cy={sy(y)}
-          r={5}
+          r={4}
           fill={color}
         />
-        <text
-          x={sx(x)}
-          y={sy(y) + 18}
-          textAnchor="middle"
-          fill={color}
-          className="text-[11px]">
-          {label}
-        </text>
       </g>
     );
   };
 
   return (
-    <svg
-      viewBox={`0 0 ${W} ${px(H)}`}
-      role="img"
-      aria-label="Top-down view of the camera, the tag, and the camera position of the second solution"
-      className="h-auto w-full">
-      {cameraMark(cam, "var(--color-plot-1)", "true camera")}
-      {alt && cameraMark(alt, "var(--color-plot-2)", "second solution")}
-      <line
-        x1={sx(tag.center[0] - right[0] * half)}
-        y1={sy(tag.center[1] - right[1] * half)}
-        x2={sx(tag.center[0] + right[0] * half)}
-        y2={sy(tag.center[1] + right[1] * half)}
-        className="stroke-fd-foreground"
-        strokeWidth={5}
-      />
-      <line
-        x1={sx(tag.center[0])}
-        y1={sy(tag.center[1])}
-        x2={sx(tag.center[0] + 0.3 * Math.cos(tag.yaw))}
-        y2={sy(tag.center[1] + 0.3 * Math.sin(tag.yaw))}
-        className="stroke-fd-muted-foreground"
-        strokeWidth={2}
-      />
-      <text
-        x={sx(tag.center[0])}
-        y={sy(tag.center[1]) - 12}
-        textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
-        tag (not to scale)
-      </text>
-    </svg>
+    <figure className="m-0">
+      <svg
+        viewBox={`-16 -12 ${W + 32} ${px(H + 24)}`}
+        role="img"
+        aria-label="Top-down view of the camera, the tag, and the camera position of the second solution"
+        className="h-auto w-full rounded-md border border-fd-border">
+        {cameraMark(cam, "var(--color-plot-4)")}
+        {alt && cameraMark(alt, "var(--color-plot-2)")}
+        <line
+          x1={sx(tag.center[0] - right[0] * half)}
+          y1={sy(tag.center[1] - right[1] * half)}
+          x2={sx(tag.center[0] + right[0] * half)}
+          y2={sy(tag.center[1] + right[1] * half)}
+          className="stroke-fd-foreground"
+          strokeWidth={5}
+        />
+        <line
+          x1={sx(tag.center[0])}
+          y1={sy(tag.center[1])}
+          x2={sx(tag.center[0] + 0.3 * Math.cos(tag.yaw))}
+          y2={sy(tag.center[1] + 0.3 * Math.sin(tag.yaw))}
+          className="stroke-fd-muted-foreground"
+          strokeWidth={2}
+        />
+      </svg>
+      <figcaption className="mt-1 text-xs text-fd-muted-foreground">
+        Blue marks the true camera pose. {alt && "Orange marks the second solution. "}The bar shows the tag at three
+        times its size.
+      </figcaption>
+    </figure>
   );
 };
 
@@ -206,7 +210,7 @@ export const PinholeExplorer = () => {
         />
       </div>
 
-      <div className="grid items-start gap-4 md:grid-cols-[3fr_2fr]">
+      <div className="grid items-start gap-4 md:grid-cols-2">
         <figure className="m-0">
           <svg
             viewBox={`0 0 ${K.width} ${K.height}`}

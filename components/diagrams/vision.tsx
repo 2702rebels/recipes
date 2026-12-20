@@ -1,31 +1,7 @@
 import { TAG_PATTERN } from "@/lib/vision";
 
-import type { ReactNode } from "react";
-
-/** Figure frame shared by the static diagrams: a bordered card with a caption. */
-export const Figure = ({ caption, children }: { caption: ReactNode; children: ReactNode }) => (
-  <figure className="not-prose my-6 rounded-xl border border-fd-border bg-fd-card p-4">
-    {children}
-    <figcaption className="mt-2 text-center text-xs text-fd-muted-foreground">{caption}</figcaption>
-  </figure>
-);
-
-/** SVG arrowhead marker. Give each diagram its own `id` so markers don't collide on a page. */
-const Arrow = ({ id, color }: { id: string; color: string }) => (
-  <marker
-    id={id}
-    viewBox="0 0 10 10"
-    refX="9"
-    refY="5"
-    markerWidth="7"
-    markerHeight="7"
-    orient="auto-start-reverse">
-    <path
-      d="M0,0 L10,5 L0,10 z"
-      fill={color}
-    />
-  </marker>
-);
+import { Arrowhead as Arrow, Figure, PartNumber } from "./figure";
+import { Camera, Chassis } from "./hardware";
 
 const INK = "var(--color-tag-ink)";
 const PAPER = "var(--color-tag-paper)";
@@ -74,39 +50,12 @@ export const AprilTagAnatomy = () => {
   const cell = 22;
   const x0 = 40;
   const y0 = 30;
-  const label = (x: number, y: number, tx: number, ty: number, text: string, sub?: string) => (
-    <g>
-      <line
-        x1={x}
-        y1={y}
-        x2={tx - 6}
-        y2={ty}
-        stroke={MUTED}
-      />
-      <circle
-        cx={x}
-        cy={y}
-        r={3}
-        fill={MEASURED}
-      />
-      <text
-        x={tx}
-        y={ty}
-        dominantBaseline="middle"
-        className="fill-fd-foreground text-[13px] font-medium">
-        {text}
-      </text>
-      {sub && (
-        <text
-          x={tx}
-          y={ty + 16}
-          dominantBaseline="middle"
-          className="fill-fd-muted-foreground text-[11px]">
-          {sub}
-        </text>
-      )}
-    </g>
-  );
+  const labels = [
+    { x: 9.5, y: 0.5, name: "White border", detail: "Separates the tag from the background" },
+    { x: 8.5, y: 2.5, name: "Black border", detail: "One cell wide. The detector looks for this outline." },
+    { x: 6.5, y: 5.5, name: "6 × 6 data cells", detail: "The 36 bits encode the tag ID." },
+    { x: 9, y: 9, name: "Four corners", detail: "The pose solver uses their pixel coordinates." },
+  ];
   const corners: [number, number][] = [
     [x0 + cell, y0 + cell],
     [x0 + 9 * cell, y0 + cell],
@@ -114,56 +63,120 @@ export const AprilTagAnatomy = () => {
     [x0 + cell, y0 + 9 * cell],
   ];
   return (
-    <Figure caption="An illustrative tag. The data pattern is made up, not a real 36h11 code.">
-      <svg
-        viewBox="0 0 640 300"
-        role="img"
-        aria-label="AprilTag anatomy: white border, black border, six by six data bits, four corners, and the 6.5 inch black square"
-        className="mx-auto h-auto w-full max-w-2xl">
-        <TagGlyph
-          x={x0}
-          y={y0}
-          cell={cell}
-        />
-        {corners.map(([cx, cy], i) => (
-          <circle
-            key={i}
-            cx={cx}
-            cy={cy}
-            r={5}
-            fill="none"
+    <Figure caption="Measure across the black square, excluding the white border. The sample pattern illustrates the grid and does not encode a real tag.">
+      <div className="grid items-center gap-3 @md:grid-cols-[1fr_1fr]">
+        <svg
+          viewBox="18 12 310 286"
+          role="img"
+          aria-label="AprilTag anatomy: white border, black border, six by six data bits, four corners, and the 6.5 inch black square"
+          className="mx-auto h-auto w-full max-w-xs">
+          <rect
+            x={x0 - 5}
+            y={y0 - 5}
+            width={230}
+            height={230}
+            rx={4}
+            stroke="var(--color-metal)"
+            fill="var(--color-metal)"
+            fillOpacity={0.4}
+          />
+          <TagGlyph
+            x={x0}
+            y={y0}
+            cell={cell}
+          />
+          <path
+            d="M84 74H216V206H84Z"
             stroke={MEASURED}
-            strokeWidth={2.5}
+            strokeWidth={1.8}
+            strokeDasharray="4 3"
+            fill={MEASURED}
+            fillOpacity={0.09}
           />
-        ))}
-        {/* Size of the black square. */}
-        <line
-          x1={x0 + cell}
-          x2={x0 + 9 * cell}
-          y1={y0 + 10 * cell + 16}
-          y2={y0 + 10 * cell + 16}
-          stroke={MUTED}
-          markerStart="url(#tag-dim)"
-          markerEnd="url(#tag-dim)"
-        />
-        <defs>
-          <Arrow
-            id="tag-dim"
-            color={MUTED}
+          {corners.map(([cx, cy], i) => (
+            <circle
+              key={i}
+              cx={cx}
+              cy={cy}
+              r={5}
+              fill="none"
+              stroke={MEASURED}
+              strokeWidth={2.5}
+            />
+          ))}
+          {/* Size of the black square. */}
+          <line
+            x1={x0 + cell}
+            x2={x0 + 9 * cell}
+            y1={y0 + 10 * cell + 16}
+            y2={y0 + 10 * cell + 16}
+            stroke={MUTED}
+            markerStart="url(#tag-dim)"
+            markerEnd="url(#tag-dim)"
           />
-        </defs>
-        <text
-          x={x0 + 5 * cell}
-          y={y0 + 10 * cell + 34}
-          textAnchor="middle"
-          className="fill-fd-muted-foreground text-[12px]">
-          6.5 in (165.1 mm) black square
-        </text>
-        {label(x0 + 9.5 * cell, y0 + 0.5 * cell, 330, 40, "White border", "Separates the tag from the background")}
-        {label(x0 + 8.5 * cell, y0 + 2.5 * cell, 330, 95, "Black border (1 cell)", "What the detector finds first")}
-        {label(x0 + 6.5 * cell, y0 + 5.5 * cell, 330, 150, "6 × 6 data cells", "36 bits that encode the tag ID")}
-        {label(corners[2][0], corners[2][1], 330, 205, "4 corners", "The detector's main output. PnP uses these.")}
-      </svg>
+          <defs>
+            <Arrow
+              id="tag-dim"
+              color={MUTED}
+            />
+          </defs>
+          <text
+            x={x0 + 5 * cell}
+            y={y0 + 10 * cell + 34}
+            textAnchor="middle"
+            className="fill-fd-muted-foreground text-[12px]">
+            6.5 in (165.1 mm)
+          </text>
+          {labels.map(({ x, y, name }, i) => {
+            const dx = x0 + x * cell,
+              dy = y0 + y * cell;
+            const endY = 46 + 60 * i;
+            return (
+              <g key={name}>
+                <path
+                  d={`M${dx} ${dy}H270L287 ${endY}H305`}
+                  fill="none"
+                  stroke={MEASURED}
+                  strokeWidth={1.65}
+                />
+                <circle
+                  cx={dx}
+                  cy={dy}
+                  r={3.2}
+                  fill={MEASURED}
+                />
+                <circle
+                  cx={305}
+                  cy={endY}
+                  r={11}
+                  fill={MEASURED}
+                />
+                <text
+                  x={305}
+                  y={endY}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  className="fill-fd-card text-[13px] font-bold">
+                  {i + 1}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        <ol className="m-0 grid list-none gap-3 p-0">
+          {labels.map(({ name, detail }, i) => (
+            <li
+              key={name}
+              className="flex items-baseline gap-2 text-xs">
+              <PartNumber n={i + 1} />
+              <div>
+                <div className="text-[13px] font-semibold">{name}</div>
+                <div className="text-fd-muted-foreground">{detail}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
     </Figure>
   );
 };
@@ -173,14 +186,14 @@ export const FrameChain = () => (
   <Figure
     caption={
       <>
-        Orange transforms are known ahead of time (field layout and camera mount). The blue one is measured by the
-        solver every frame. Chaining them gives the robot&apos;s pose on the field.
+        In the 2027 frame, field center is (0, 0) and +x points toward blue. The field layout and camera mount give the
+        orange transforms. The solver measures the blue transform from the image.
       </>
     }>
     <svg
       viewBox="0 0 640 338"
       role="img"
-      aria-label="Coordinate frames: field origin, tag, robot, and camera, linked by transforms"
+      aria-label="Field axes at midfield with positive x toward the blue wall. Arrows link the field, tag, robot, and camera frames."
       className="mx-auto h-auto w-full max-w-2xl">
       <defs>
         <Arrow
@@ -196,7 +209,25 @@ export const FrameChain = () => (
           color={MUTED}
         />
       </defs>
-      {/* Field outline. */}
+      {/* Faint construction lines keep the origin and the alliance walls easy to locate. */}
+      <path
+        d="M20 20H620V310H20Z"
+        fill="var(--color-plot-zone-1)"
+        opacity={0.4}
+      />
+      <path
+        d="M320 20V310 M20 165H620"
+        stroke={MUTED}
+        strokeOpacity=".3"
+        strokeDasharray="5 6"
+      />
+      <path
+        d="M25 56V273M615 56V273"
+        stroke="var(--color-metal)"
+        strokeWidth="6"
+        strokeDasharray="68 6"
+        opacity=".6"
+      />
       <rect
         x={20}
         y={20}
@@ -207,42 +238,69 @@ export const FrameChain = () => (
         className="stroke-fd-border"
         strokeWidth={2}
       />
-      {/* Field origin and axes. */}
+      <g className="fill-fd-muted-foreground text-xs font-medium">
+        <text
+          x={34}
+          y={43}>
+          Red wall
+        </text>
+        <text
+          x={606}
+          y={43}
+          textAnchor="end">
+          Blue wall
+        </text>
+      </g>
+      {/* Field center, with blue on the right. */}
+      <circle
+        cx={320}
+        cy={165}
+        r={10}
+        fill="none"
+        stroke={MUTED}
+      />
+      <circle
+        cx={320}
+        cy={165}
+        r={3}
+        fill={MUTED}
+      />
       <line
-        x1={30}
-        y1={300}
-        x2={90}
-        y2={300}
+        x1={320}
+        y1={165}
+        x2={358}
+        y2={165}
         stroke={MUTED}
         strokeWidth={2}
         markerEnd="url(#fc-axis)"
       />
       <line
-        x1={30}
-        y1={300}
-        x2={30}
-        y2={240}
+        x1={320}
+        y1={165}
+        x2={320}
+        y2={105}
         stroke={MUTED}
         strokeWidth={2}
         markerEnd="url(#fc-axis)"
       />
       <text
-        x={95}
-        y={304}
+        x={341}
+        y={156}
         className="fill-fd-muted-foreground text-[12px]">
-        x
+        +x
       </text>
       <text
-        x={37}
-        y={250}
+        x={296}
+        y={114}
         className="fill-fd-muted-foreground text-[12px]">
-        y
+        +y
       </text>
       <text
-        x={30}
-        y={331}
+        x={307}
+        y={165}
+        textAnchor="end"
         className="fill-fd-foreground text-[13px] font-medium">
-        F (field origin)
+        F (field center)
       </text>
       {/* Tag on the right wall, facing left. */}
       <rect
@@ -270,55 +328,41 @@ export const FrameChain = () => (
         A (tag)
       </text>
       {/* Robot with its camera. */}
-      <g transform="translate(300 190) rotate(-20)">
-        <rect
-          x={-40}
-          y={-32}
-          width={80}
-          height={64}
-          rx={6}
-          className="fill-fd-muted stroke-fd-muted-foreground"
-          strokeWidth={2}
-        />
-        <line
-          x1={0}
-          y1={0}
-          x2={34}
-          y2={0}
+      <g transform="translate(154 245) rotate(-15)">
+        <g transform="rotate(90) scale(.63)">
+          <Chassis wheels />
+        </g>
+        <path
+          d="M0 0H30"
           stroke={MUTED}
           strokeWidth={2}
           markerEnd="url(#fc-axis)"
         />
         <circle
-          r={3}
+          r={3.5}
           fill={MUTED}
         />
-        <rect
-          x={30}
-          y={-26}
-          width={12}
-          height={12}
-          rx={2}
-          fill={MEASURED}
-        />
+        <g transform="translate(44 -20) scale(.54)">
+          <Camera />
+        </g>
       </g>
       <text
-        x={300}
-        y={258}
+        x={154}
+        y={304}
         textAnchor="middle"
         className="fill-fd-foreground text-[13px] font-medium">
         R (robot)
       </text>
       <text
-        x={345}
-        y={138}
+        x={150}
+        y={181}
         textAnchor="middle"
         className="fill-fd-foreground text-[13px] font-medium">
         C (camera)
       </text>
       {/* Transforms. */}
       <path
-        d="M40,295 C200,60 420,40 594,104"
+        d="M320,165 Q425,24 594,99"
         fill="none"
         stroke={KNOWN}
         strokeWidth={2}
@@ -326,41 +370,41 @@ export const FrameChain = () => (
         markerEnd="url(#fc-known)"
       />
       <text
-        x={250}
-        y={70}
+        x={455}
+        y={62}
         textAnchor="middle"
         fill={KNOWN}
         className="text-[13px]">
-        field → tag: from the field layout
+        Field → tag (layout)
       </text>
       <path
-        d="M300,190 L336,164"
+        d="M154,245 L184,216"
         fill="none"
         stroke={KNOWN}
         strokeWidth={2}
         markerEnd="url(#fc-known)"
       />
       <text
-        x={360}
-        y={214}
+        x={214}
+        y={254}
         fill={KNOWN}
         className="text-[12px]">
-        robot → camera: the mount
+        Robot → camera (mount)
       </text>
       <path
-        d="M348,166 L594,112"
+        d="M192,214 L594,120"
         fill="none"
         stroke={MEASURED}
         strokeWidth={2.5}
         markerEnd="url(#fc-meas)"
       />
       <text
-        x={480}
-        y={186}
+        x={484}
+        y={200}
         textAnchor="middle"
         fill={MEASURED}
         className="text-[13px] font-medium">
-        camera → tag: measured (PnP)
+        Camera → tag (PnP)
       </text>
     </svg>
   </Figure>
@@ -369,24 +413,8 @@ export const FrameChain = () => (
 /** Side-by-side sketch of relative positioning (one tag) and global positioning (field pose from all tags). */
 export const RelativeGlobalDiagram = () => {
   const robot = (x: number, y: number, rot: number) => (
-    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
-      <rect
-        x={-18}
-        y={-15}
-        width={36}
-        height={30}
-        rx={4}
-        className="fill-fd-muted stroke-fd-muted-foreground"
-        strokeWidth={2}
-      />
-      <line
-        x1={0}
-        y1={0}
-        x2={16}
-        y2={0}
-        stroke={MUTED}
-        strokeWidth={2}
-      />
+    <g transform={`translate(${x} ${y}) rotate(${90 + rot}) scale(.32)`}>
+      <Chassis wheels />
     </g>
   );
   const tag = (x: number, y: number, vertical = true) => (
@@ -400,164 +428,210 @@ export const RelativeGlobalDiagram = () => {
     />
   );
   return (
-    <Figure caption="Left: the robot only cares where it is relative to one tag. Right: the robot tracks its pose in field coordinates, and every tag it sees helps.">
-      <svg
-        viewBox="0 0 660 260"
-        role="img"
-        aria-label="Relative positioning compared with global positioning"
-        className="mx-auto h-auto w-full max-w-3xl">
-        <defs>
-          <Arrow
-            id="rg-meas"
-            color={MEASURED}
+    <Figure caption="Relative positioning measures a target from one tag. Global positioning combines mapped tags and odometry to track the robot on the field.">
+      <div className="grid gap-2 @md:grid-cols-2">
+        <svg
+          viewBox="0 0 320 260"
+          role="img"
+          aria-label="Using one tag as a local reference"
+          className="mx-auto h-auto w-full max-w-xs">
+          <defs>
+            <Arrow
+              id="rg-meas"
+              color={MEASURED}
+            />
+            <Arrow
+              id="rg-known"
+              color={KNOWN}
+            />
+          </defs>
+          {/* Relative. */}
+          <text
+            x={160}
+            y={22}
+            textAnchor="middle"
+            className="fill-fd-foreground text-[14px] font-semibold">
+            Relative
+          </text>
+          <rect
+            x={10}
+            y={34}
+            width={300}
+            height={214}
+            rx={8}
+            fill="none"
+            className="stroke-fd-border"
+            strokeDasharray="4 4"
           />
-          <Arrow
-            id="rg-known"
-            color={KNOWN}
+          <path
+            d="M98 172 279 72V165Z"
+            fill={MEASURED}
+            opacity=".08"
           />
-        </defs>
-        {/* Relative. */}
-        <text
-          x={160}
-          y={22}
-          textAnchor="middle"
-          className="fill-fd-foreground text-[14px] font-semibold">
-          Relative
-        </text>
-        <rect
-          x={10}
-          y={34}
-          width={300}
-          height={214}
-          rx={8}
-          fill="none"
-          className="stroke-fd-border"
-          strokeDasharray="4 4"
-        />
-        {tag(280, 120)}
-        <circle
-          cx={236}
-          cy={120}
-          r={6}
-          fill="none"
-          stroke={KNOWN}
-          strokeWidth={2.5}
-        />
-        <text
-          x={236}
-          y={100}
-          textAnchor="middle"
-          fill={KNOWN}
-          className="text-[11px]">
-          target
-        </text>
-        {robot(80, 180, -20)}
-        <line
-          x1={98}
-          y1={172}
-          x2={272}
-          y2={124}
-          stroke={MEASURED}
-          strokeWidth={2.5}
-          markerEnd="url(#rg-meas)"
-        />
-        <text
-          x={150}
-          y={130}
-          textAnchor="middle"
-          fill={MEASURED}
-          className="text-[12px]">
-          camera → tag
-        </text>
-        <line
-          x1={276}
-          y1={120}
-          x2={246}
-          y2={120}
-          stroke={KNOWN}
-          strokeWidth={2}
-          markerEnd="url(#rg-known)"
-        />
-        <text
-          x={160}
-          y={234}
-          textAnchor="middle"
-          className="fill-fd-muted-foreground text-[11px]">
-          No field layout. Only this tag counts.
-        </text>
-        {/* Global. */}
-        <text
-          x={495}
-          y={22}
-          textAnchor="middle"
-          className="fill-fd-foreground text-[14px] font-semibold">
-          Global
-        </text>
-        <rect
-          x={340}
-          y={34}
-          width={310}
-          height={214}
-          rx={8}
-          fill="none"
-          className="stroke-fd-border"
-          strokeWidth={2}
-        />
-        {tag(640, 90)}
-        {tag(640, 170)}
-        {tag(500, 44, false)}
-        {tag(350, 140)}
-        <circle
-          cx={596}
-          cy={90}
-          r={6}
-          fill="none"
-          stroke={KNOWN}
-          strokeWidth={2.5}
-        />
-        {robot(470, 170, 10)}
-        <line
-          x1={346}
-          y1={242}
-          x2={452}
-          y2={178}
-          stroke={KNOWN}
-          strokeWidth={2}
-          strokeDasharray="6 4"
-          markerEnd="url(#rg-known)"
-        />
-        <text
-          x={372}
-          y={206}
-          fill={KNOWN}
-          className="text-[11px]">
-          field pose
-        </text>
-        {[
-          [632, 94],
-          [632, 168],
-          [500, 52],
-        ].map(([x, y], i) => (
+          {tag(280, 120)}
+          <circle
+            cx={236}
+            cy={120}
+            r={6}
+            fill="none"
+            stroke={KNOWN}
+            strokeWidth={2.5}
+          />
+          <text
+            x={236}
+            y={100}
+            textAnchor="middle"
+            fill={KNOWN}
+            className="text-[11px]">
+            target
+          </text>
+          {robot(80, 180, -20)}
           <line
-            key={i}
-            x1={484}
-            y1={166}
-            x2={x}
-            y2={y}
+            x1={98}
+            y1={172}
+            x2={272}
+            y2={124}
             stroke={MEASURED}
-            strokeWidth={1.5}
-            strokeOpacity={0.8}
+            strokeWidth={2.5}
             markerEnd="url(#rg-meas)"
           />
-        ))}
-        <text
-          x={495}
-          y={234}
-          textAnchor="middle"
-          className="fill-fd-muted-foreground text-[11px]">
-          Field layout + odometry. Any tag counts.
-        </text>
-      </svg>
+          <text
+            x={150}
+            y={130}
+            textAnchor="middle"
+            fill={MEASURED}
+            className="text-[12px]">
+            camera → tag
+          </text>
+          <line
+            x1={276}
+            y1={120}
+            x2={246}
+            y2={120}
+            stroke={KNOWN}
+            strokeWidth={2}
+            markerEnd="url(#rg-known)"
+          />
+          <text
+            x={160}
+            y={234}
+            textAnchor="middle"
+            className="fill-fd-muted-foreground text-[11px]">
+            No field layout. Only this tag counts.
+          </text>
+        </svg>
+        <svg
+          viewBox="335 0 320 260"
+          role="img"
+          aria-label="Using several tags and the field layout to estimate robot pose"
+          className="mx-auto h-auto w-full max-w-xs">
+          <defs>
+            <Arrow
+              id="global-meas"
+              color={MEASURED}
+            />
+            <Arrow
+              id="global-known"
+              color={KNOWN}
+            />
+          </defs>
+          <text
+            x={495}
+            y={22}
+            textAnchor="middle"
+            className="fill-fd-foreground text-[14px] font-semibold">
+            Global
+          </text>
+          <rect
+            x={340}
+            y={34}
+            width={310}
+            height={214}
+            rx={8}
+            fill="none"
+            className="stroke-fd-border"
+            strokeWidth={2}
+          />
+          <path
+            d="M495 35V246M342 141H648"
+            stroke={MUTED}
+            strokeOpacity=".3"
+            strokeDasharray="4 6"
+          />
+          <path
+            d="M435 101 500 52 632 99 632 168Z"
+            fill={MEASURED}
+            opacity=".07"
+          />
+          {tag(640, 90)}
+          {tag(640, 170)}
+          {tag(500, 44, false)}
+          {tag(350, 140)}
+          <circle
+            cx={596}
+            cy={90}
+            r={6}
+            fill="none"
+            stroke={KNOWN}
+            strokeWidth={2.5}
+          />
+          {robot(418, 98, 10)}
+          <circle
+            cx={495}
+            cy={141}
+            r={3}
+            fill={KNOWN}
+          />
+          <line
+            x1={495}
+            y1={141}
+            x2={438}
+            y2={108}
+            stroke={KNOWN}
+            strokeWidth={2}
+            strokeDasharray="6 4"
+            markerEnd="url(#global-known)"
+          />
+          <text
+            x={399}
+            y={145}
+            fill={KNOWN}
+            className="text-[11px]">
+            field pose
+          </text>
+          <text
+            x={495}
+            y={164}
+            textAnchor="middle"
+            className="fill-fd-muted-foreground text-[11px]">
+            field center
+          </text>
+          {[
+            [632, 99],
+            [632, 168],
+            [500, 52],
+          ].map(([x, y], i) => (
+            <line
+              key={i}
+              x1={435}
+              y1={101}
+              x2={x}
+              y2={y}
+              stroke={MEASURED}
+              strokeWidth={1.5}
+              strokeOpacity={0.8}
+              markerEnd="url(#global-meas)"
+            />
+          ))}
+          <text
+            x={495}
+            y={234}
+            textAnchor="middle"
+            className="fill-fd-muted-foreground text-[11px]">
+            Field layout and odometry
+          </text>
+        </svg>
+      </div>
     </Figure>
   );
 };
@@ -567,8 +641,8 @@ export const PinholeDiagram = () => (
   <Figure
     caption={
       <>
-        The image plane is drawn in front of the pinhole, as is usual in computer vision. A point at height Y and depth
-        Z lands at y = f · Y / Z on the image plane.
+        The small and large triangles share the same ray. Place the image plane in front of the pinhole and the signed
+        offset is y = f · Y / Z. Both offsets are negative here because camera +y points down.
       </>
     }>
     <svg
@@ -582,6 +656,31 @@ export const PinholeDiagram = () => (
           color={MUTED}
         />
       </defs>
+      {/* Both triangles share the same ray. */}
+      <path
+        d="M60 170 540 50V170Z"
+        fill={KNOWN}
+        fillOpacity=".09"
+      />
+      <path
+        d="M60 170 180 140V170Z"
+        fill={MEASURED}
+        fillOpacity=".24"
+      />
+      <path
+        d="M60 170V30M540 50V30M60 202V220M180 204V220"
+        stroke={MUTED}
+        strokeOpacity=".45"
+        strokeDasharray="3 3"
+      />
+      <path
+        d="M528 170V158H540 M170 170V160H180"
+        stroke={MUTED}
+        fill="none"
+      />
+      <g transform="translate(60 170)">
+        <Camera />
+      </g>
       {/* Optical axis. */}
       <line
         x1={40}
@@ -622,6 +721,21 @@ export const PinholeDiagram = () => (
         pinhole
       </text>
       {/* Image plane. */}
+      <rect
+        x={174}
+        y={60}
+        height={140}
+        width={12}
+        rx={2}
+        fill={MEASURED}
+        opacity={0.15}
+      />
+      <path
+        d="M175 64V198"
+        stroke={MEASURED}
+        strokeWidth={4}
+        strokeDasharray="1 6"
+      />
       <line
         x1={180}
         y1={60}
@@ -646,6 +760,11 @@ export const PinholeDiagram = () => (
         fill={KNOWN}
       />
       {/* Object. */}
+      <path
+        d="M515 164H547V176H515Z"
+        fill="var(--color-metal)"
+        stroke={MUTED}
+      />
       <line
         x1={540}
         y1={170}
@@ -734,128 +853,132 @@ export const PinholeDiagram = () => (
   </Figure>
 );
 
-/** Exposure timing of each image row, for a global shutter and for a rolling shutter. */
-export const ShutterTimeline = () => {
-  const rows = 8;
-  const rowY = (i: number) => 44 + i * 18;
-  const panel = (x0: number, title: string, rolling: boolean, id: string) => (
-    <g>
-      <text
-        x={x0 + 150}
-        y={20}
-        textAnchor="middle"
-        className="fill-fd-foreground text-[13px] font-medium">
-        {title}
-      </text>
-      <text
-        x={x0 + 52}
-        y={rowY(0) + 10}
-        textAnchor="end"
-        className="fill-fd-muted-foreground text-[11px]">
-        top row
-      </text>
-      <text
-        x={x0 + 52}
-        y={rowY(rows - 1) + 10}
-        textAnchor="end"
-        className="fill-fd-muted-foreground text-[11px]">
-        bottom row
-      </text>
-      {Array.from({ length: rows }, (_, i) => (
-        <rect
-          key={i}
-          x={x0 + 64 + (rolling ? i * 20 : 0)}
-          y={rowY(i)}
-          width={60}
-          height={12}
-          rx={2}
-          fill="var(--color-plot-1)"
-          fillOpacity={0.55}
-        />
+/** Exposure timing of eight rows, with identical exposure durations in both panels. */
+export const ShutterTimeline = () => (
+  <Figure caption="Each blue bar shows one row’s exposure. A global shutter starts every row together. A rolling shutter delays each row, even when the exposure time is the same.">
+    <div className="grid gap-4 @md:grid-cols-2">
+      {["Global shutter", "Rolling shutter"].map((title, rolling) => (
+        <div key={title}>
+          <div className="text-center text-sm font-semibold">{title}</div>
+          <svg
+            viewBox="0 0 320 214"
+            role="img"
+            aria-label={rolling ? "Exposure starts later for each successive row" : "All rows start at the same time"}
+            className="mx-auto h-auto w-full max-w-xs">
+            <defs>
+              <Arrow
+                id={`time-${rolling}`}
+                color={MUTED}
+              />
+            </defs>
+            {[86, 122, 158, 194, 230, 266].map((x) => (
+              <path
+                key={x}
+                d={`M${x} 30V181`}
+                stroke={MUTED}
+                strokeDasharray="2 4"
+                opacity={0.45}
+              />
+            ))}
+            <g className="fill-fd-muted-foreground text-xs">
+              <text
+                x={74}
+                y={43}
+                textAnchor="end">
+                Top row
+              </text>
+              <text
+                x={74}
+                y={155}
+                textAnchor="end">
+                Bottom row
+              </text>
+              <path
+                d="M86 30V25H146V30"
+                stroke={MUTED}
+                fill="none"
+              />
+              <text
+                x={116}
+                y={19}
+                textAnchor="middle">
+                Exposure
+              </text>
+              <text
+                x={301}
+                y={204}
+                textAnchor="end">
+                Time
+              </text>
+            </g>
+            {Array.from({ length: 8 }, (_, i) => (
+              <g
+                key={i}
+                transform={`translate(86 ${34 + 16 * i})`}>
+                <rect
+                  width={216}
+                  height={10}
+                  rx={2}
+                  fill={MUTED}
+                  fillOpacity={0.08}
+                />
+                <rect
+                  x={rolling * 18 * i}
+                  width={60}
+                  height={10}
+                  rx={2}
+                  fill={MEASURED}
+                  opacity={0.78}
+                />
+                <path
+                  d={`M${rolling * 18 * i} 0V10`}
+                  stroke={MEASURED}
+                  strokeWidth={3}
+                />
+              </g>
+            ))}
+            {rolling === 1 ? (
+              <>
+                <path
+                  d="M86 161V166H212V161"
+                  stroke={KNOWN}
+                  strokeWidth={1.7}
+                  fill="none"
+                />
+                <text
+                  x={149}
+                  y={180}
+                  fill={KNOWN}
+                  textAnchor="middle"
+                  className="text-xs font-medium">
+                  Readout time
+                </text>
+              </>
+            ) : (
+              <>
+                <path
+                  d="M86 32V165"
+                  stroke={MEASURED}
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={86}
+                  y={180}
+                  fill={MEASURED}
+                  className="text-xs font-medium">
+                  All rows start together
+                </text>
+              </>
+            )}
+            <path
+              d="M81 188H304"
+              stroke={MUTED}
+              strokeWidth={1.6}
+              markerEnd={`url(#time-${rolling})`}
+            />
+          </svg>
+        </div>
       ))}
-      {/* Time axis. */}
-      <line
-        x1={x0 + 60}
-        y1={196}
-        x2={x0 + 292}
-        y2={196}
-        stroke={MUTED}
-        markerEnd={`url(#${id})`}
-      />
-      <text
-        x={x0 + 290}
-        y={212}
-        textAnchor="end"
-        className="fill-fd-muted-foreground text-[11px]">
-        time
-      </text>
-      {/* Exposure bracket over the first row. */}
-      <line
-        x1={x0 + 64}
-        y1={rowY(0) - 6}
-        x2={x0 + 124}
-        y2={rowY(0) - 6}
-        stroke={MUTED}
-      />
-      <text
-        x={x0 + 94}
-        y={rowY(0) - 10}
-        textAnchor="middle"
-        className="fill-fd-muted-foreground text-[11px]">
-        exposure
-      </text>
-      {rolling ? (
-        <>
-          <line
-            x1={x0 + 64}
-            y1={186}
-            x2={x0 + 64 + (rows - 1) * 20}
-            y2={186}
-            stroke="var(--color-plot-2)"
-            strokeWidth={2}
-          />
-          <text
-            x={x0 + 64 + ((rows - 1) * 20) / 2}
-            y={182}
-            textAnchor="middle"
-            fill="var(--color-plot-2)"
-            className="text-[11px]">
-            readout time
-          </text>
-        </>
-      ) : (
-        <text
-          x={x0 + 130}
-          y={186}
-          className="fill-fd-muted-foreground text-[11px]">
-          every row at once
-        </text>
-      )}
-    </g>
-  );
-  return (
-    <Figure
-      caption={
-        <>
-          Each bar is one row&apos;s exposure. A global shutter exposes every row over the same moment. A rolling
-          shutter starts each row a little later than the one above it, so the bottom of the image is captured one
-          readout time after the top.
-        </>
-      }>
-      <svg
-        viewBox="0 0 640 220"
-        role="img"
-        aria-label="Row exposure timing for a global shutter and a rolling shutter"
-        className="mx-auto h-auto w-full max-w-2xl">
-        <defs>
-          <Arrow
-            id="st-time"
-            color={MUTED}
-          />
-        </defs>
-        {panel(0, "Global shutter", false, "st-time")}
-        {panel(330, "Rolling shutter", true, "st-time")}
-      </svg>
-    </Figure>
-  );
-};
+    </div>
+  </Figure>
+);

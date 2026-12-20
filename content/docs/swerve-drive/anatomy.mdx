@@ -80,7 +80,9 @@ A **gyro** measures turn rate. An inertial measurement unit (IMU) combines a gyr
 1. **Field-relative driving.** The robot turns the driver's request from the field's frame into its own frame using the heading ([Swerve Kinematics §3.4](/docs/swerve-drive/kinematics#34-field-relative-driving)).
 2. **Odometry.** The heading from the gyro is much better than one worked out from the wheels ([Localization Basics](/docs/localization/basics#12-odometry-step-by-step)).
 
-CTRE's Pigeon 2 is a common choice. Let it calibrate while the robot is still. [§2.7](#27-the-drivetrain-as-a-whole) covers where to mount it.
+SystemCore has a built-in [`OnboardIMU`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/hardware/imu/OnboardIMU.java). In WPILib, choose `FLAT`, `LANDSCAPE`, or `PORTRAIT` to match the controller's mounting. Use `getRotation2d()` for odometry. The [WPILib swerve example](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibjExamples/src/main/java/org/wpilib/examples/swervebot/Drivetrain.java) shows this setup.
+
+A vendor drivetrain may use a separate gyro. Our 2026 Phoenix 6 setup used a Pigeon 2. Check which sensor supplies the heading before configuring offsets.
 
 ## 2.7 The drivetrain as a whole
 
@@ -89,9 +91,15 @@ CTRE's Pigeon 2 is a common choice. Let it calibrate while the robot is still. [
 - **Module placement.** Modules usually sit at the corners of the frame. The farther apart they are, the more stable the robot is and the more torque the wheels have to turn it. The distance from the robot's center to each module also sets how fast the robot can spin ([Speed, Acceleration, and Traction §5.6](/docs/swerve-drive/performance#56-turning)).
 - **Module positions in code.** The kinematics needs each steering axis's position from the robot's center, in meters, with $+x$ forward and $+y$ left ([Swerve Kinematics §3.1](/docs/swerve-drive/kinematics#31-chassis-speeds)). Measure them from the CAD, not the frame edge. On the 29 in frame above, each axis is about 0.29 m from the center in both directions, the square used on the Kinematics page. List the modules in the same order everywhere in the code.
 - **One module, or two versions.** The MK3 fits every corner, turned. A module whose footprint isn't symmetric, such as the MK5n, comes in two mirror-image versions. Diagonal corners take the same one, and neighboring corners take the other.
-- **The gyro.** Mount it flat, firmly, and near the center of the robot. Line its $x$ axis up with the robot's front, or tell the software how it is turned (the Pigeon 2's `MountPose` configs). A gyro that is tilted or loose reads the robot's turning wrong, and a heading error moves every field-relative command and every odometry step.
-- **Eight motors on CAN.** The four drive motors, four steer motors, four CANcoders, and the gyro all talk over CAN. A CTRE CANivore puts them on a faster CAN FD bus, which lets the swerve code read them more often. CTRE's `SwerveDrivetrain` runs odometry at 250 Hz on CAN FD by default ([Localization Basics §1.5](/docs/localization/basics#15-getting-better-odometry)).
+- **The gyro.** Mount it firmly. For a separate Pigeon 2, mount it flat with its $x$ axis forward, or set its `MountPose` to match the installation. With the robot disabled, check that a counterclockwise quarter turn increases the reported heading by 90°.
+- **CAN buses.** Write down the bus and device ID for every drive motor, steer motor, encoder, and external gyro. Check where the cables actually go before copying a drivetrain configuration.
 - **One battery.** All eight motors draw from the same battery. Drive stator limits help control slip. Supply limits help reduce voltage sag ([Speed, Acceleration, and Traction §5.5](/docs/swerve-drive/performance#55-current-and-the-battery)).
+
+### CAN buses on SystemCore
+
+WPILib names the five SystemCore buses [`CANPort.CAN_S0` through `CANPort.CAN_S4`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/hardware/bus/CANPort.java). The `CAN_D` names refer to MotionCore. The bus selects the network. A device ID selects a device on that network.
+
+**Check the bus mode before assuming a sample rate.** SystemCore buses start in classic CAN mode at boot. Read the mode with [`RobotController.getCANBusMode(port)`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/system/RobotController.java). If the devices and library support CAN FD, configure it at startup before opening devices on that bus. WPILib rejects a mode change after a device or vendor library takes ownership. Measure the actual [odometry update rate](/docs/localization/basics#15-getting-better-odometry).
 
 ## 2.8 The software pieces
 
@@ -102,4 +110,4 @@ CTRE's Pigeon 2 is a common choice. Let it calibrate while the robot is still. [
 | **Odometry** | Tracks the robot's pose from wheel distances, module angles, and the gyro | [Localization Basics](/docs/localization/basics) |
 | **Drive commands** | Turn joystick input or a planned path into a robot velocity | [Commanding the Modules §4.6](/docs/swerve-drive/module-control#46-from-joystick-to-motors) |
 
-WPILib provides the math in classes such as (`SwerveDriveKinematics`, `SwerveModuleState`, `SwerveDriveOdometry`). Team 2702 uses CTRE's `SwerveDrivetrain`, set up by the Tuner X Swerve Project Generator. It also manages module control and a fast odometry thread.
+WPILib 2027 provides `SwerveDriveKinematics`, `SwerveModuleVelocity`, and `SwerveDriveOdometry`. Team 2702's 2026 robot used CTRE's `SwerveDrivetrain`, set up by the Tuner X Swerve Project Generator. It also managed module control and a fast odometry thread. Check [Phoenix 6 compatibility](/docs/guides/ctre) before porting that setup.

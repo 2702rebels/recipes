@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 
+import { Chassis } from "@/components/diagrams/hardware";
 import { calibrationSweep } from "@/lib/vision-sims";
 
 import { fmt, Readout, Segmented, Slider, Widget } from "./controls";
@@ -91,6 +92,13 @@ const FieldView = ({ points, heading, distance, bearingDeg }: FieldViewProps) =>
     ].map(([a, b]) => `${sx(x + a * c - b * s)},${sy(y + a * s + b * c)}`);
     return (
       <g>
+        {!dashed && (
+          <g
+            opacity={0.62}
+            transform={`translate(${sx(x)} ${sy(y)}) rotate(${px(90 - yaw / DEG)}) scale(${((k * ROBOT) / 120).toFixed(4)})`}>
+            <Chassis wheels />
+          </g>
+        )}
         <polygon
           points={corners.join(" ")}
           fill={color}
@@ -151,6 +159,14 @@ const FieldView = ({ points, heading, distance, bearingDeg }: FieldViewProps) =>
         </marker>
       </defs>
       <g clipPath={`url(#${clip})`}>
+        {ticks.map((d) => (
+          <path
+            key={d}
+            d={`M${sx(-d)} 30V260`}
+            stroke="var(--color-fd-border)"
+            strokeDasharray="3 5"
+          />
+        ))}
         {/* Field wall behind the tag. */}
         <line
           x1={wallX}

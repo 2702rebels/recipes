@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Chassis } from "@/components/diagrams/hardware";
 import { simulateSkew, type SkewPath } from "@/lib/swerve";
 
 import { ActionButton, fmt, Readout, Segmented, Slider, Widget } from "./controls";
@@ -26,19 +27,24 @@ const Robot = ({
   heading,
   size,
   color,
-  opacity = 1,
+  filled,
 }: {
   x: number;
   y: number;
   heading: number;
   size: number;
   color: string;
-  opacity?: number;
+  filled: boolean;
 }) => (
   // Screen y points down, so a counterclockwise heading is a negative SVG rotation.
-  <g
-    transform={`translate(${px(x)} ${px(y)}) rotate(${px((-heading * 180) / Math.PI)})`}
-    opacity={opacity}>
+  <g transform={`translate(${px(x)} ${px(y)}) rotate(${px((-heading * 180) / Math.PI)})`}>
+    {filled && (
+      <g
+        opacity={0.58}
+        transform={`rotate(90) scale(${size / 120})`}>
+        <Chassis wheels />
+      </g>
+    )}
     <rect
       x={-size / 2}
       y={-size / 2}
@@ -122,6 +128,7 @@ const FieldView = ({ paths, i }: { paths: Record<"plain" | "discretized", SkewPa
             heading={heading}
             size={ROBOT * k}
             color={p.color}
+            filled={p.id === "discretized"}
           />
         );
       })}

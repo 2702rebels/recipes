@@ -68,7 +68,7 @@ There are two common ways to structure the code. Both work.
 
 | | One superstructure subsystem | Separate subsystems plus a coordinator |
 |:---|:---|:---|
-| **How** | One `SubsystemBase` owns the elevator, arm, and wrist motors. A state machine inside it moves between poses | Each mechanism is its own subsystem. A coordinator class or command factory builds the commands that move them in order |
+| **How** | One [Commands v2](/docs/mechanisms/subsystems#15-subsystems-in-code) `SubsystemBase` owns the elevator, arm, and wrist motors. A state machine inside it moves between poses | Each mechanism is its own subsystem. A coordinator class or command factory builds the commands that move them in order |
 | **Strengths** | One place to check every requested move before sending motor commands | Each mechanism can be tested on its own. Commands are easy to compose |
 | **Weaknesses** | One large class. Every action needs the whole superstructure, so nothing else can use one joint | A command that controls one joint directly can bypass the rules |
 

@@ -69,8 +69,10 @@ Many games mix the two. In 2024 Crescendo, robots shot notes into the speaker bu
 
 ## 1.5 Subsystems in code
 
-In WPILib's **command-based** framework, a common pattern is to extend `SubsystemBase` for each subsystem. Keep access to motors and sensors inside that class. Give the rest of the robot methods such as `runIntake()` and `setHeight()`.
+These examples use WPILib's **Commands v2** library (`org.wpilib.command2`). Extend [`SubsystemBase`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/commandsv2/src/main/java/org/wpilib/command2/SubsystemBase.java) for each subsystem. Keep access to motors and sensors inside that class. Give the rest of the robot methods such as `runIntake()` and `setHeight()`.
 
-A **command** performs an action, such as raising the elevator to L4. It declares which subsystems it **requires**. The [2026 command scheduler](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/wpilibNewCommands/src/main/java/edu/wpi/first/wpilibj2/command/CommandScheduler.java) lets only one scheduled command require a given subsystem at a time. By default a new command interrupts the old one. If a conflicting command uses `kCancelIncoming`, the scheduler rejects the new command.
+A **command** performs an action, such as raising the elevator to L4. It declares which subsystems it **requires**. The [Commands v2 scheduler](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/commandsv2/src/main/java/org/wpilib/command2/CommandScheduler.java) lets only one scheduled command require a given subsystem at a time. By default a new command interrupts the old one. If a running command with a shared requirement uses `CANCEL_INCOMING`, the scheduler rejects the new command.
 
 The scheduler can only enforce requirements you declare. If two commands write to the same motor without requiring its subsystem, they can interfere. If the intake and shooter share one requirement, two independent commands can't use them at the same time. They can still run together under one command.
+
+**Check the command library when reading 2027 examples.** WPILib also ships [Commands v3](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/commandsv3/src/main/java/org/wpilib/command3/Command.java) in `org.wpilib.command3`. It calls the resources `Mechanism` objects and uses priority to resolve conflicts. An incoming command needs at least the priority of each conflicting command to take over. Use the examples for the library your project imports.

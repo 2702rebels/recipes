@@ -65,7 +65,7 @@ Use the [example elevator](/docs/guides/ctre/torque-current#342-first-principles
 5. **Detect contact.** Require low speed and high stator current together for 0.1 to 0.25 s. Check for fresh signals throughout. A stall proves resistance to motion, so also check any available evidence of position.
 6. **Stop and restore the limits.** Send neutral before restoring normal limits, including on timeout or interruption. Set the position only on confirmed contact. If a check or command fails, leave the mechanism unhomed and report the failure.
 
-This WPILib command sketch assumes a clear path to a bottom stop that supports the carriage. The homing request stays separate from normal motion requests.
+This [Commands v2](/docs/mechanisms/subsystems#15-subsystems-in-code) sketch assumes a clear path to a bottom stop that supports the carriage. It uses `org.wpilib.system.Timer` and a separate homing request. Check [Phoenix 6 compatibility](/docs/guides/ctre) before adapting the motor calls to SystemCore.
 
 ```java
 private final Timer stallTimer = new Timer();

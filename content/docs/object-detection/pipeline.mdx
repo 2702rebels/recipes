@@ -92,22 +92,22 @@ Depth and horizontal distance differ when the camera tilts. For a ball straight 
 
 ### 2.3.4 Onto the field
 
-Rotate the robot-relative point by the robot's field heading and add the robot's field position. Use the pose **at capture time**. A stationary piece then stays at one field point as the robot moves.
+Rotate the robot-relative point by the robot's field heading and add the robot's field position. Use the [2027 field frame](/docs/localization/basics#11-poses-and-frames) for both the robot and the target. Use the pose **at capture time**. A stationary piece then stays at one field point as the robot moves.
 
 ## 2.4 Using detections in robot code
 
-- **Handle the delay.** At 4 m/s the robot travels 40 cm in 100 ms. Publish the capture time on the robot's clock. Look up the pose with [`TimeInterpolatableBuffer`](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/wpimath/src/main/java/edu/wpi/first/math/interpolation/TimeInterpolatableBuffer.java) or the [pose estimator's `sampleAt`](/docs/localization/wpilib-estimator#33-latency-compensation). Check that the timestamp falls within the stored history. A lookup outside that range can return the nearest endpoint.
+- **Handle the delay.** At 4 m/s the robot travels 40 cm in 100 ms. Publish the capture time in seconds on the [odometry clock](/docs/localization/wpilib-estimator#33-latency-compensation). Look up the pose with [`TimeInterpolatableBuffer`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpimath/src/main/java/org/wpilib/math/interpolation/TimeInterpolatableBuffer.java) or the [pose estimator's `sampleAt`](/docs/localization/wpilib-estimator#33-latency-compensation). Check that the timestamp falls within the stored history. A lookup outside that range can return the nearest endpoint.
 - **Track across frames.** Detections flicker. Wait for the same field point to appear in several recent frames before driving toward it. Use a [filter](/docs/localization/kalman-filters) to smooth its location and expire the track if it goes stale.
 - **Check the result.** Reject targets outside the field or beyond the tested range. Ignore targets the intake can't reach and sudden jumps that would require an impossible speed.
 - **Limit automatic pickup.** For driver assist, require a held button. Stop on timeout, loss of a reliable target, or an intake sensor confirming pickup.
 
 ## 2.5 Where it runs
 
-- **On the roboRIO.** Try a low-resolution color pipeline with OpenCV and WPILib CameraServer. Check loop timing under load. Processing frames competes with robot code for CPU time.
+- **On SystemCore.** Try a low-resolution color pipeline with OpenCV and WPILib's [`CameraServer`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/cameraserver/src/main/java/org/wpilib/vision/stream/CameraServer.java). Run image processing outside the robot control loop. Measure frame age and loop timing while the drivetrain and mechanisms are active.
 - **On a coprocessor.** A separate computer runs the pipeline and sends results over Ethernet using NetworkTables. A CPU is often enough for color detection.
 - **On a coprocessor with an accelerator.** A neural processing unit (NPU) speeds up operations common in neural networks. Some boards have one built in. Others accept an add-on. See [Coprocessors and accelerators](/docs/object-detection/machine-learning#45-coprocessors-and-accelerators).
 
-Give a coprocessor its own regulated power. Battery voltage sags when the drivetrain accelerates, and a coprocessor that reboots mid-match is worse than none.
+Check the power requirements of a separate coprocessor. Test for resets when the drive accelerates and battery voltage drops.
 
 ## 2.6 Libraries and tools
 

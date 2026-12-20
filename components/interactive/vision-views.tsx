@@ -1,4 +1,7 @@
-import { project, TAG_PATTERN, tagPoint, TAG_SIZE } from "@/lib/vision";
+import { useId } from "react";
+
+import { Camera } from "@/components/diagrams/hardware";
+import { DEFAULT_CAMERA, project, TAG_PATTERN, tagPoint, TAG_SIZE } from "@/lib/vision";
 
 import type { CameraPose, Intrinsics, Pixel, Tag, Vec3 } from "@/lib/vision";
 
@@ -100,6 +103,46 @@ export interface TopDownMap {
   sy: (y: number) => number;
   k: number;
 }
+
+/** Camera at the local origin. Field of view and the center ray use the same scale as the tags. */
+export const CameraView = ({ map, reach }: { map: TopDownMap; reach: number }) => {
+  const id = useId();
+  const length = px(map.k * reach);
+  const half = px((length * DEFAULT_CAMERA.width) / (2 * DEFAULT_CAMERA.fx));
+  const color = "var(--color-plot-4)";
+  return (
+    <g transform={`translate(${map.sx(0)} ${map.sy(0)})`}>
+      <defs>
+        <linearGradient id={id}>
+          <stop
+            stopColor={color}
+            stopOpacity={0.19}
+          />
+          <stop
+            offset="1"
+            stopColor={color}
+            stopOpacity={0.035}
+          />
+        </linearGradient>
+      </defs>
+      <path
+        d={`M${length} ${-half}L0 0L${length} ${half}`}
+        fill={`url(#${id})`}
+        stroke={color}
+        strokeOpacity=".48"
+      />
+      <path
+        d={`M0 0 H${length}`}
+        stroke={color}
+        strokeOpacity=".55"
+        strokeDasharray="5 5"
+      />
+      <g transform="scale(.55)">
+        <Camera />
+      </g>
+    </g>
+  );
+};
 
 /** Tags in top-down views are drawn this much larger than life so they stay visible. Positions stay to scale. */
 export const TAG_DRAW_SCALE = 1.6;

@@ -6,7 +6,7 @@ description: Turn wheel and gyro readings into a field pose. Learn which errors 
 **Odometry** estimates where the robot is by adding up how far it moves each loop.
 
 1. **Use the gyro for heading.** WPILib's odometry already does. Wheel slip can make a turn look larger or smaller than it was.
-2. **Account for turning during each step.** WPILib's `Pose2d.exp` integrates the motion along an arc.
+2. **Account for turning during each step.** WPILib uses `pose.plus(twist.exp())` to integrate motion along an arc.
 3. **Use fresh, synchronized readings.** Faster updates help when the modules change direction quickly.
 4. **Expect drift anyway.** A sideways slide can move the robot without turning the wheels. That is what vision is for ([Why Vision](/docs/vision/localization)).
 
@@ -14,9 +14,29 @@ description: Turn wheel and gyro readings into a field pose. Learn which errors 
 
 A **pose** is a position and a heading. On a flat field it is three numbers: $x$ and $y$ in meters, and the heading $\theta$ in radians. The heading is measured counterclockwise from the field's $+x$ axis.
 
-Use the same blue-origin **field frame** for both alliances. Its origin is the right-hand corner of the blue alliance wall, seen from the blue driver stations. $+x$ points toward the red alliance, $+y$ points left, and $+z$ points up. A red robot uses the same frame, so its starting poses have large $x$ values. Transform paths and targets for red while keeping the measured pose in this frame. [Pose Estimation §4.1](/docs/vision/pose-estimation#41-poses-frames-and-transforms) lists the other frames (robot, camera, tag) and how to convert between them.
+Use the same **field frame** for both alliances. In [WPILib 2027](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/fields/src/main/java/org/wpilib/fields/Field.java), the origin is the center of the field at floor level. Face the blue wall. $+x$ points ahead toward blue, $+y$ points left, and $+z$ points up. A robot on the blue half has positive $x$. A robot on the red half has negative $x$.
 
-In the **robot frame**, $+x$ points forward, $+y$ left, and $+z$ up. WPILib uses the following geometry classes.
+| Robot facing | Field heading |
+|:---|:---|
+| Toward the blue wall | 0° |
+| Toward field $+y$ | 90° |
+| Toward the red wall | 180° |
+
+**Reusing 2026 coordinates?** The old frame started at the blue wall's right corner and pointed toward red. For the *same field* of length $L$ and width $W$, convert a saved pose from that frame once.
+
+$$
+\begin{aligned}
+x_{2027} &= L/2 - x_{2026} \\
+y_{2027} &= W/2 - y_{2026} \\
+\theta_{2027} &\equiv \theta_{2026} + \pi \pmod{2\pi}
+\end{aligned}
+$$
+
+Check the result with a known pose. The old field center $(L/2, W/2)$ becomes $(0,0)$. A robot facing red changes from 0° to 180°. For a saved path, also negate both field velocity components. The turn rate stays the same.
+
+Leave the [WPILib 2027 tag layout](/docs/vision/apriltags#34-tags-on-the-frc-field) in its native frame. Changing the driver's [alliance perspective](/docs/swerve-drive/kinematics#34-field-relative-driving) is a separate step.
+
+In the **robot frame**, $+x$ points forward, $+y$ left, and $+z$ up. [Pose Estimation §4.1](/docs/vision/pose-estimation#41-poses-frames-and-transforms) also shows the camera and tag axes.
 
 | Class | Holds | Used for |
 |:---|:---|:---|
@@ -30,7 +50,7 @@ Each has a 3D version (`Pose3d`, `Transform3d`, and so on) for poses that includ
 
 ## 1.2 Odometry, step by step
 
-Pass the gyro angle and module positions to `SwerveDriveOdometry.update` each loop. Here is how [WPILib's odometry](https://github.com/wpilibsuite/allwpilib/blob/v2026.2.2/wpimath/src/main/java/edu/wpi/first/math/kinematics/Odometry.java) uses them.
+Pass the gyro angle and module positions to `SwerveDriveOdometry.update` each loop. Here is how [WPILib's odometry](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpimath/src/main/java/org/wpilib/math/kinematics/Odometry.java) uses them.
 
 1. **Read the sensors.** Each swerve module reports its total distance driven and its steering angle. The gyro reports the heading.
 2. **Find each module's movement.** Subtract the previous distance from the new one. Pair it with the module's latest steering angle to get a movement vector for each module.
@@ -52,7 +72,7 @@ The twist describes motion along the robot's forward and left axes. Those axes r
 
 For example, drive straight across the field while spinning once per second. At 50 Hz, the robot turns 7.2° per step. A 3.6° error in the same direction every step puts the estimate about 31 cm off course after 5 m.
 
-WPILib's fix is the **pose exponential**, `Pose2d.exp(twist)`. It assumes the robot moved along an arc (constant robot-relative velocity and turn rate) during the step, and works out where that arc ends:
+WPILib 2027 computes the **pose exponential** with [`twist.exp()`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpimath/src/main/java/org/wpilib/math/geometry/Twist2d.java). It returns a `Transform2d`. Apply it with `pose = pose.plus(twist.exp())`. For constant robot-relative velocity and turn rate, the robot follows an arc. The following matrix gives the endpoint in the start frame.
 
 $$
 \begin{bmatrix} \Delta x \\ \Delta y \end{bmatrix}_{\text{start frame}}
@@ -115,7 +135,7 @@ Better odometry means vision has less to fix, and the robot drives better when n
 
 1. **Measure the wheel diameter on the robot.** Drive at least 5 m straight. Multiply the configured diameter by the measured distance divided by the odometry distance. Or spin in place several times. Each wheel should roll the gyro's turn (in radians) times the wheel's distance from the robot's center. Repeat the [radius check](/docs/guides/swerve#55-wheel-radius) as the tread wears.
 2. **Trust the gyro for heading.** Mount it flat and firmly, and let it calibrate while the robot is still. Odometry uses the gyro's heading change ([§1.2](#12-odometry-step-by-step)), so a drifting gyro turns the whole path.
-3. **Match the sensor timestamps.** For faster updates, read the encoders and gyro together on a separate thread. Polling stale readings more often won't help. CTRE's Phoenix 6 `SwerveDrivetrain` runs its odometry thread at 250 Hz on CAN FD (a CANivore) and 100 Hz on CAN 2.0 by default.
+3. **Match the sensor timestamps.** For faster updates, read the encoders and gyro together on a separate thread. Polling stale readings more often won't help. The [2026 Phoenix 6 drivetrain](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/swerve/SwerveDrivetrain.html) defaulted to 250 Hz on CAN FD and 100 Hz on classic CAN. On SystemCore, check the [actual bus mode](/docs/swerve-drive/anatomy#27-the-drivetrain-as-a-whole) and measure the spacing between fresh samples.
 4. **Limit slip.** Limit acceleration in the drive commands, and set a drive **stator** current limit (`StatorCurrentLimit`) below the point where the wheels break traction.
 5. **Detect slip and collisions.** Watch for modules that disagree with the kinematics fit, wheel rotation that doesn't match the gyro's turn, or spikes on the accelerometer. When they happen, trust odometry less for a moment, or trust the next vision measurement more.
 
