@@ -63,9 +63,29 @@ Put an **absolute encoder** on the steering axis to measure one full module turn
 
 ## 2.4 Coupling
 
-In most modules the drive shaft runs down the middle of the steering axis to the bevel gears ([§2.1](#21-inside-a-module)). Because of that, turning the module also turns the wheel a little, even when the drive motor holds still. The bevel gear rolls around the gear it meshes with.
+**Can the wheel roll while the drive motor holds still?** Yes. Steering turns the fork around the drive shaft. The [bevel gears](#21-inside-a-module) pass that relative motion on to the wheel. This link between steering and drive is called **coupling**. It affects both speed control and odometry.
 
-The reverse happens when the carpet holds the wheel still. Steering can turn the drive rotor without moving the robot. This **coupling** affects speed control and odometry. CTRE's `CouplingGearRatio` describes how many drive rotor turns one full azimuth turn produces with the wheel held still.
+Use the two levers together. **Drive** sets the drive motor's speed in revolutions per minute (rpm). The demo limits the motor to 40 rpm in either direction so you can follow the gear teeth. **Azimuth** sets the angle of the fork. Positive angles turn it counterclockwise from above. The blue pointer in the top view shows which way the wheel would drive at positive speed.
+
+<SwerveModuleExplorer />
+
+1. **Steer in place.** Start from Reset. Leave Drive at 0 rpm and move Azimuth to +90°. The wheel pivots about its center. It also rolls **40° backward** on its axle, or **−35.47 mm** at the tread. The drive encoder still reads zero.
+2. **Drive and steer.** Set Drive to +30 rpm. The rotor turns once every two seconds. Move Azimuth while it runs. Watch the tread mark as the wheel changes direction.
+3. **Reverse without steering.** Move Drive below zero. The wheel rolls the other way and keeps its heading. Stop holds the drive rotor still. Center returns the fork to 0°.
+
+**Subtract steering before converting to distance.** Call the drive rotor change $D$ and the fork's turn $A$, both in rotations. The **coupling ratio** $C$ tells you how many times the drive rotor turns per fork turn with the wheel held. For drive reduction $G$ and wheel radius $r$, the signed rolling distance is
+
+$$
+d = 2\pi r\,\frac{D - CA}{G}
+$$
+
+In the model, positive drive turns spin the center shaft counterclockwise from above. A 15-tooth drive pinion turns a 45-tooth gear, so $C = 45/15 = 3$. Two equal gears carry the drive to the side of the wheel without changing the speed ratio. A 16-tooth bevel pinion drives a 36-tooth gear, so $G = 3 \times 36/16 = 6.75$.
+
+For the first move, $D = 0$ and $A = 0.25$. The wheel rolls $(0 - 3 \times 0.25)/6.75 = -1/9$ of a turn. If the carpet instead holds the wheel still, steering the same 90° turns the drive rotor $0.75$ times. Subtracting the steering contribution leaves zero travel.
+
+The readouts count from the last reset. Wheel travel measures how much tread passes the bottom of the 4 in wheel. The stand stays put. The model ignores backlash, slip, and tread compression.
+
+**On your robot**, use your module's coupling ratio. If you measure `CouplingGearRatio` yourself, [CTRE specifies](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/swerve/SwerveModuleConstants.html#CouplingGearRatio) `CounterClockwise_Positive` for the drive motor during the measurement. Phoenix 6 Java 27.0.0-beta-1 flips the sign automatically when `DriveMotorInverted` is true.
 
 ## 2.5 Wheels and tread
 

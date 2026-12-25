@@ -41,6 +41,7 @@ import { RollingShutter } from "@/components/interactive/rolling-shutter";
 import { SuperstructureMoves } from "@/components/interactive/superstructure-moves";
 import { SwerveGearing } from "@/components/interactive/swerve-gearing";
 import { SwerveKinematics } from "@/components/interactive/swerve-kinematics";
+import { SwerveModuleExplorer } from "@/components/interactive/swerve-module";
 import { SwerveSkew } from "@/components/interactive/swerve-skew";
 import { TuningSandbox } from "@/components/interactive/tuning-sandbox";
 
@@ -78,6 +79,7 @@ const widgets = {
   SuperstructureMoves: resettable(SuperstructureMoves),
   SwerveGearing: resettable(SwerveGearing),
   SwerveKinematics: resettable(SwerveKinematics),
+  SwerveModuleExplorer: resettable(SwerveModuleExplorer),
   SwerveSkew: resettable(SwerveSkew),
   TuningSandbox: resettable(TuningSandbox),
 };

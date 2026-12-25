@@ -9,7 +9,7 @@ Choosing a drivetrain? Start with [Why Swerve](/docs/swerve-drive/drivetrains). 
 
 <Callout title="What you need">
   High-school algebra and a little trigonometry (sine, cosine, and the angle of a vector). Vectors and one matrix
-  appear on the Kinematics page, and each step is explained. Two pages have an interactive widget.
+  appear on the Kinematics page, and each step is explained.
 </Callout>
 
 ## Where to start
@@ -23,7 +23,7 @@ Choosing a drivetrain? Start with [Why Swerve](/docs/swerve-drive/drivetrains). 
   <Card
     title="2. Anatomy of a Swerve Drive"
     href="/docs/swerve-drive/anatomy"
-    description="The drive and steer motors, the absolute encoder, gearing, coupling, wheels, and the gyro, and what each one is for."
+    description="Drive and steer a module to see how the gears interact. Learn what the absolute encoder and gyro measure."
   />
   <Card
     title="3. Swerve Kinematics"
@@ -49,6 +49,7 @@ Choosing a drivetrain? Start with [Why Swerve](/docs/swerve-drive/drivetrains). 
 | Holonomic | A swerve robot controls $x$, $y$, and heading separately. A tank robot has to turn to change direction. | [Why Swerve](/docs/swerve-drive/drivetrains#11-what-a-drivetrain-has-to-do) |
 | Traction | Mecanum wheels also move sideways, but push through rollers. Swerve turns the whole tread to face the direction of travel. | [Why Swerve](/docs/swerve-drive/drivetrains#15-what-swerve-gives-you) |
 | Absolute encoder | A steering-axis encoder resolves the wheel direction at startup, even when several directions share a rotor angle. | [Anatomy of a Swerve Drive](/docs/swerve-drive/anatomy#23-the-absolute-encoder) |
+| Coupling | Steering can roll the wheel even when the drive rotor holds still. | [Anatomy of a Swerve Drive](/docs/swerve-drive/anatomy#24-coupling) |
 | One formula per module | Add the chassis translation and the module's velocity around the center as vectors. | [Swerve Kinematics](/docs/swerve-drive/kinematics#32-one-module) |
 | Field-relative | Map stick forward to field $-x$ on blue and $+x$ on red, then rotate by the negative of the robot heading. | [Swerve Kinematics](/docs/swerve-drive/kinematics#34-field-relative-driving) |
 | Desaturate, don't clip | If one module is asked to go too fast, slow every module by the same factor so the robot keeps its direction. | [Swerve Kinematics](/docs/swerve-drive/kinematics#35-desaturation) |
