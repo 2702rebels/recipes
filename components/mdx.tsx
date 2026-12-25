@@ -31,6 +31,7 @@ import { ExpoExplorer } from "@/components/interactive/expo-explorer";
 import { FactorGraphSmoother } from "@/components/interactive/factor-graph-smoother";
 import { GravityCalculator } from "@/components/interactive/gravity-calculator";
 import { HallHoming } from "@/components/interactive/hall-homing";
+import { IntakeDeployment } from "@/components/interactive/intake-deployment";
 import { KalmanFilter1D } from "@/components/interactive/kalman-filter";
 import { MotorCurves } from "@/components/interactive/motor-curves";
 import { OdometryDrift } from "@/components/interactive/odometry-drift";
@@ -70,6 +71,7 @@ const widgets = {
   FactorGraphSmoother: resettable(FactorGraphSmoother),
   GravityCalculator: resettable(GravityCalculator),
   HallHoming: resettable(HallHoming),
+  IntakeDeployment: resettable(IntakeDeployment),
   KalmanFilter1D: resettable(KalmanFilter1D),
   MotorCurves: resettable(MotorCurves),
   OdometryDrift: resettable(OdometryDrift),

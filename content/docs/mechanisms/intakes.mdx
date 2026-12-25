@@ -70,6 +70,23 @@ Three common designs move the rollers past the bumper.
 | **Head-on hits** | Can bend the arms or load the gearbox | Can retract if the drive allows it. Side loads can bend the rails | Impacts can bend links or damage pivots |
 | **Building it** | One axle and a gearbox | Rails must stay straight and aligned | Several pivots and links to align |
 
+### 2.3.1 Try it: intake deployment
+
+**Will the roller clear a wall 300 mm in front of the bumper?** All three rollers finish 280 mm past the bumper and 40 mm above the floor. Only the slide fits for the whole move. The transparent wall turns red when the roller crosses it. A triangle flags the reach at that instant.
+
+<IntakeDeployment />
+
+1. **Watch the path.** Press **Stow**, then **Deploy**. The dashed paths trace the roller centers. The graph tracks the front edge of each roller. The shaded area is beyond the available space.
+2. **Set Deployment to 75%.** The slapdown roller reaches 352 mm past the bumper. The slide reaches 190 mm and the four-bar reaches 308 mm. The pivoting links reach farthest when horizontal, then pull the roller back a little as it drops. The slide moves along a straight line.
+3. **Compare the heads.** The head is the assembly that holds the roller. Enlarge the four-bar and watch the white stripe on the head. The equal links stay parallel, so the head keeps its angle as it swings. The slapdown head turns with the arm. Head tilt measures the change from the deployed angle.
+4. **Try a wider gap.** Set **Space past bumper** to 320 mm. The four-bar now fits alongside the slide. The slapdown still needs about 353 mm.
+
+**Reach** measures how far the roller extends past the bumper face, marked in white on the floor. The long ticks are 100 mm apart. The reading stays at zero while the whole roller is behind the white line.
+
+**Check the frame separately.** The 300 mm gap is just an example. The frame ends 80 mm behind the white line. The stowed four-bar roller sits 31 mm behind that line, so it still sticks out **49 mm past the frame**. A zero reach reading alone can't tell you whether the robot meets the starting rules. Check [which perimeter the game manual uses](/docs/mechanisms/positioning#41-what-sets-the-reach).
+
+Each roller is 80 mm in diameter. The slider sets the same fraction of each design's pivot angle or slide travel. The model lets the roller pass through the wall so you can see the full path. It checks only the roller and ignores flex, roller spin, and game pieces. On the robot, check the whole assembly.
+
 ## 2.4 Indexers and hoppers
 
 A single piece can often stay in the intake until scoring. For larger loads, separate storage from feeding. In 2022, robots could control at most two cargo and often used a short indexer. In 2026, robots could carry as much fuel as they could fit. Many used large hoppers that expanded after the match began.

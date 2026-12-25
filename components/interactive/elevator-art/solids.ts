@@ -1,5 +1,5 @@
 import { EDGE, GLINT, INK, tone, type Finish } from "../illustration/materials";
-import { area } from "../illustration/outlines";
+import { area, hull } from "../illustration/outlines";
 import { lightFrom, roundStops, type Ramp } from "../illustration/paint";
 import type { Layer } from "../illustration/solids";
 import {
@@ -174,23 +174,6 @@ const barrel = (axis: AxisName, finish: Finish): Ramp => ({
   stops: roundStops(nearest(axis), FRAMES[axis], LIMBS, (n) => lit(finish, n)),
   box: ACROSS[axis],
 });
-
-const hull = (points: readonly Flat[]) => {
-  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const half = (list: readonly Flat[]) => {
-    const kept: Flat[] = [];
-    for (const p of list) {
-      while (kept.length > 1) {
-        const [a, b] = kept.slice(-2);
-        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
-        kept.pop();
-      }
-      kept.push(p);
-    }
-    return kept.slice(0, -1);
-  };
-  return [...half(sorted), ...half([...sorted].reverse())];
-};
 
 const along = (axis: AxisName, [x, y, z]: Vec, s: number): Vec =>
   axis === "x" ? [s, y, z] : axis === "y" ? [x, s, z] : [x, y, s];

@@ -135,6 +135,7 @@ export const LinePlot = ({
           {xLabel}
         </text>
         <text
+          data-axis="y"
           transform={`translate(14 ${PAD.top + innerH / 2}) rotate(-90)`}
           textAnchor="middle"
           className="fill-fd-muted-foreground text-xs">

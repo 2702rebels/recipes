@@ -84,3 +84,21 @@ export const spurTooth = (count: number, module: number): Tooth => {
     TAU / (4 * count) + involute(PRESSURE) - involute(Math.acos(Math.min(1, base / Math.max(r, base))));
   return [root, Math.max(root, pitch - 0.45 * module), pitch + 0.3 * module, tip].map((r): Flat => [r, half(r)]);
 };
+
+/** Convex outline. Ignore turns whose cross product is at most `tolerance` in squared drawing units. */
+export const hull = (points: readonly Flat[], tolerance = 0) => {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list: readonly Flat[]) => {
+    const kept: Flat[] = [];
+    for (const p of list) {
+      while (kept.length > 1) {
+        const [a, b] = kept.slice(-2);
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > tolerance) break;
+        kept.pop();
+      }
+      kept.push(p);
+    }
+    return kept.slice(0, -1);
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
+};

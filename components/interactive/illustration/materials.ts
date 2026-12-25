@@ -1,5 +1,6 @@
 const token = (name: string) => `var(--color-${name})`;
-const mix = (a: string, percent: number, b: string) => `color-mix(in oklab, ${a} ${percent}%, ${b})`;
+/** Blend two theme colors using the given percentage of the first. */
+export const mix = (a: string, percent: number, b: string) => `color-mix(in oklab, ${a} ${percent}%, ${b})`;
 const METAL = token("metal");
 const GRAPHITE = token("plot-graphite");
 const GLINT_COLOR = token("plot-glint");
@@ -9,7 +10,22 @@ export const AMBER = token("plot-2");
 export const BLUE = token("plot-4");
 
 const painted = (color: string) =>
-  ({ ramp: [mix(color, 44, GRAPHITE), color, mix(color, 38, GLINT_COLOR)], gloss: 0.9 }) as const;
+  ({
+    ramp: [mix(color, 44, GRAPHITE), color, mix(color, 38, GLINT_COLOR)],
+    edge: mix(color, 42, INK_COLOR),
+    gloss: 0.9,
+  }) as const;
+
+/** Recolor one of the two paint slots without rebuilding the part geometry. */
+export const paintVars = (slot: "amber" | "blue", color: string) => {
+  const { ramp, edge } = painted(color);
+  return {
+    [`--${slot}-ramp-0`]: ramp[0],
+    [`--${slot}-ramp-1`]: ramp[1],
+    [`--${slot}-ramp-2`]: ramp[2],
+    [`--${slot}-edge`]: edge,
+  };
+};
 
 /** Surface finishes. Each ramp runs from shadow through even light to a highlight. Gloss scales the reflections. */
 const FINISHES = {
@@ -44,8 +60,8 @@ export const edgeOf = (finish: Finish) => (finish === "amber" || finish === "blu
 /** Custom properties for the root of a drawing. They all come from theme tokens, so the page theme recolors the art. */
 export const FINISH_VARS = {
   "--edge": mix(GRAPHITE, 58, INK_COLOR),
-  "--amber-edge": mix(AMBER, 42, INK_COLOR),
-  "--blue-edge": mix(BLUE, 42, INK_COLOR),
+  "--amber-edge": FINISHES.amber.edge,
+  "--blue-edge": FINISHES.blue.edge,
   "--glint": GLINT_COLOR,
   "--ink": INK_COLOR,
   ...Object.fromEntries(

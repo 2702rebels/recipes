@@ -215,16 +215,25 @@ interface ActionButtonProps {
   /** Filled style for the main action. */
   primary?: boolean;
   disabled?: boolean;
+  /** Keep a temporarily unavailable action in the tab order, for example at the end of a move. */
+  "aria-disabled"?: boolean;
 }
 
 /** Button used for actions inside widgets. */
-export const ActionButton = ({ children, onClick, primary, disabled }: ActionButtonProps) => (
+export const ActionButton = ({
+  children,
+  onClick,
+  primary,
+  disabled,
+  "aria-disabled": unavailable,
+}: ActionButtonProps) => (
   <button
     type="button"
-    onClick={onClick}
+    onClick={unavailable ? undefined : onClick}
     disabled={disabled}
+    aria-disabled={unavailable}
     className={cn(
-      "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50",
+      "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 aria-disabled:opacity-50",
       primary
         ? "bg-fd-primary text-fd-primary-foreground hover:bg-fd-primary/90"
         : "border border-fd-border hover:bg-fd-accent"
