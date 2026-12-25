@@ -7,8 +7,8 @@ import { ELEVATOR, elevatorAt } from "@/lib/elevator";
 
 import { ActionButton, fmt, Segmented, Slider, Widget } from "./controls";
 import { ElevatorArt, RIGGINGS } from "./elevator-art";
+import { FINISH_VARS } from "./illustration/materials";
 import { LinePlot } from "./plot";
-import { FINISH_VARS } from "./swerve-module-art/finish";
 
 const CM_PER_TURN = ELEVATOR.metersPerTurn * 100;
 const HANDOFF_CM = ELEVATOR.stageTurns * CM_PER_TURN;

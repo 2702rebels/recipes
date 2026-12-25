@@ -4,8 +4,6 @@ import { memo, useId, type ReactNode } from "react";
 
 import type { Rigging } from "@/lib/elevator";
 
-import { DRIVE_COLOR, EDGE, GLINT, INK, STEER_COLOR, tone, type Finish } from "./swerve-module-art/finish";
-import { TAU } from "./swerve-module-art/space";
 import {
   CABLE_Y,
   DEAD_WRAPS,
@@ -19,8 +17,12 @@ import {
   SHEAVES,
 } from "./elevator-art/layout";
 import * as parts from "./elevator-art/parts";
-import { barrelStops, VISIBLE_X, type AxisName, type Layer } from "./elevator-art/solids";
-import { frontPlane, leftPlane, lift, line, PER_METER, shift, VIEW_BOX } from "./elevator-art/space";
+import { VISIBLE_X } from "./elevator-art/solids";
+import { frontPlane, leftPlane, lift, line, move, PER_METER, VIEW_BOX } from "./elevator-art/space";
+import { Layers, Ramps, rampsIn } from "./illustration/art";
+import { AMBER, BLUE, EDGE, GLINT, INK, tone, type Finish } from "./illustration/materials";
+import type { Layer } from "./illustration/solids";
+import { TAU } from "./illustration/space";
 
 /** Geometry of one lift at the current drum position. */
 interface ElevatorArtProps {
@@ -35,56 +37,19 @@ interface ElevatorArtProps {
   payloadKg: number;
 }
 
-/** Layers that never change shape. Their array is a module constant, so React skips them while groups move. */
-const Solid = memo(({ layers, id }: { layers: readonly Layer[]; id: string }) =>
-  layers.map(({ d, fill, barrel, stroke, width, opacity, hollow }, i) => (
-    <path
-      key={i}
-      d={d}
-      fill={barrel ? `url(#${id}-${barrel})` : fill}
-      fillRule={hollow ? "evenodd" : undefined}
-      stroke={stroke}
-      strokeWidth={width}
-      opacity={opacity}
-    />
-  ))
+/** Export parts as static layers, in lists up to two levels deep, so every gradient is included. */
+const RAMPS = rampsIn(
+  Object.values(parts)
+    .flat(2)
+    .filter((part): part is Layer => typeof part === "object" && "d" in part)
 );
-Solid.displayName = "Solid";
-
-const BARRELS: readonly [Finish, AxisName][] = [
-  ["steel", "x"],
-  ["steel", "y"],
-  ["steel", "z"],
-  ["aluminum", "x"],
-  ["aluminum", "y"],
-  ["anodized", "x"],
-  ["rubber", "z"],
-];
-/** Direction each axis's gradient runs, as x1, y1, x2, y2. */
-const ACROSS = { x: [0, 0, 0, 1], y: [0, 1, 1, 0], z: [1, 0, 0, 0] } as const;
 
 const Definitions = memo(({ id }: { id: string }) => (
   <defs>
-    {BARRELS.map(([finish, axis]) => {
-      const [x1, y1, x2, y2] = ACROSS[axis];
-      return (
-        <linearGradient
-          key={`${finish}-${axis}`}
-          id={`${id}-${finish}-${axis}`}
-          x1={x1}
-          y1={y1}
-          x2={x2}
-          y2={y2}>
-          {barrelStops(axis, finish).map(({ offset, color }) => (
-            <stop
-              key={offset}
-              offset={offset}
-              stopColor={color}
-            />
-          ))}
-        </linearGradient>
-      );
-    })}
+    <Ramps
+      id={id}
+      ramps={RAMPS}
+    />
     <radialGradient id={`${id}-shadow`}>
       <stop
         offset={0.55}
@@ -218,7 +183,7 @@ const Drum = ({ turns, finish, color, id }: { turns: number; finish: Finish; col
   const wound = helix(leave, DRUM_R, 0, TAU * (DEAD_WRAPS + turns));
   return (
     <>
-      <Solid
+      <Layers
         layers={parts.DRUM_BODY}
         id={id}
       />
@@ -250,7 +215,7 @@ const Drum = ({ turns, finish, color, id }: { turns: number; finish: Finish; col
         strokeWidth={0.6}
         opacity={0.7}
       />
-      <Solid
+      <Layers
         layers={parts.DRUM_NEAR}
         id={id}
       />
@@ -258,11 +223,11 @@ const Drum = ({ turns, finish, color, id }: { turns: number; finish: Finish; col
         d={stripe(DRUM.left, DRUM.left - 2.4, parts.FLANGE_R, turns)}
         fill={color}
       />
-      <Solid
+      <Layers
         layers={parts.DRUM_CHEEK}
         id={id}
       />
-      <Solid
+      <Layers
         layers={parts.DISC_BODY}
         id={id}
       />
@@ -315,14 +280,14 @@ const cablePaths = (rigging: Rigging, stage: number, carriage: number, turns: nu
 /** Cable finishes and descriptions for the two drawings and their plot keys. */
 export const RIGGINGS = {
   cascade: {
-    finish: "drive",
-    color: DRIVE_COLOR,
+    finish: "amber",
+    color: AMBER,
     label:
       "Cascade elevator. The drum cable runs over a fixed pulley and lifts the moving stage. A second cable runs from the base over the top of the stage and lifts the carriage.",
   },
   continuous: {
-    finish: "steer",
-    color: STEER_COLOR,
+    finish: "blue",
+    color: BLUE,
     label:
       "Continuous elevator. One cable runs from the drum over a fixed pulley, under the bottom pulley on the stage, over its top pulley, and down to the carriage.",
   },
@@ -342,14 +307,14 @@ export const ElevatorArt = ({ rigging, stageM, carriageM, drumTurns, payloadKg }
   const plates = Math.max(0, Math.min(MAX_PLATES, Math.round(payloadKg)));
 
   const solid = (layers: readonly Layer[]) => (
-    <Solid
+    <Layers
       layers={layers}
       id={id}
     />
   );
   const at = (transform: string, children: ReactNode) => <g transform={transform}>{children}</g>;
   const sheaveBack = ({ x, z }: { x: number; z: number }, height = 0) =>
-    at(shift([x, 0, z + height]), solid(parts.SHEAVE_BACK));
+    at(move([x, 0, z + height]), solid(parts.SHEAVE_BACK));
 
   return (
     <svg

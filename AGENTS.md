@@ -29,6 +29,7 @@ Local Windows builds show 404s for link-prefetch files (`__next.*.__PAGE__.txt`)
 ```
 content/docs/            Pages as MDX. Folders are sidebar groups, meta.json sets order.
 components/interactive/  Interactive widgets used in pages (client components).
+  illustration/          Shared cameras, materials, geometry, and SVG layers for moving mechanisms.
 components/diagrams/     Static SVG diagrams used in pages (server components).
 components/mdx.tsx       Registers components available in every MDX page.
 lib/motors.ts            Kraken motor constants. The single source for motor numbers.
@@ -91,6 +92,7 @@ These rules apply to all prose: pages, callouts, component labels and captions, 
 
 - Put widgets in `components/interactive/` as client components (`"use client"`), and register them in the `widgets` list in `components/mdx.tsx`. That list wraps each one in `Resettable`, which gives `Widget` its Reset button. Reset remounts the widget, so keep state inside the component (no module-level mutable state) and make the initial state the defaults.
 - Build them from the shared parts: `Widget`, `Slider`, `Segmented`, `Readout` (`controls.tsx`) and `LinePlot` (`plot.tsx`).
+- For moving mechanisms, use the shared drawing helpers in `components/interactive/illustration/`. Keep each machine's dimensions and assembly beside its widget. Check tooth motion and cable motion in the rendered SVG as well as the numeric readouts.
 - Take motor data from `lib/motors.ts`, including helpers such as `maxCurrentAt`.
 - Keep simulations in pure functions under `lib/` (e.g. `lib/turret-sim.ts`), separate from React. Before wiring a simulation into a page, run it for the page's worked example and check that the result matches the text (for example with `node` on a small script that imports it by `file:///` URL). Modules that import other `lib/` files without extensions can be run with `node_modules/.bin/jiti script.ts`.
 - Leave `Readout`'s `emphasis` off when the readouts are peers. Use it only for what the widget exists to produce: the number its page text is built around, or the values the reader enters into a config (for example kG and kS from the bracketing test).

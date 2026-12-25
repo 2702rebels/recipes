@@ -99,6 +99,12 @@ Use plain LaTeX (`\,`, `\_`). Enter each backslash once.
 3. **Use theme colors.** Use `fd-*` Tailwind tokens for the interface and `var(--color-plot-*)` from `app/global.css` for plots. Check light mode, dark mode, and print.
 4. **Register the component.** Add it to `widgets` in `components/mdx.tsx`. Use `<MyWidget />` in the page and list it below. **Reset** remounts the component, so keep all mutable state inside it.
 
+### Moving mechanisms
+
+Use the shared parts in `components/interactive/illustration/`. Pick a view with `cameraAt` and pass it to `solidsFor` to draw parts from that angle. Keep the mechanism's dimensions and assembly beside its widget. The turret shows how to turn a finished gear face while keeping the light fixed.
+
+Check the drawing at both limits and during motion. A gear that moves one tooth per frame can look stopped even when the encoder reading is right. Slow the demonstration until readers can follow the teeth in both directions.
+
 ### Widget directory
 
 | Component | Used on | What it teaches |
@@ -126,7 +132,7 @@ Use plain LaTeX (`\,`, `\_`). Enter each backslash once.
 | `SuperstructureMoves` | [The Superstructure](/docs/mechanisms/superstructure#54-try-it-sequencing-a-move) | When to delay an arm swing for clearance and how that changes the time to score |
 | `DetectionPlayground` | [Pipeline Playground](/docs/object-detection/playground) | How lighting, thresholds, and model settings affect detection and range estimates |
 | `HallHoming` | [Limit Switches and Hall Effect Sensors](/docs/homing/sensors#441-try-it) | When a Hall sensor window and rotor angle identify a unique turret position |
-| `CrtTurret` | [Two Encoders and the CRT](/docs/homing/crt#53-solving-by-search) | How two geared encoders narrow down possible turret angles and where ambiguity returns |
+| `CrtTurret` | [Two Encoders and the CRT](/docs/homing/crt#53-solving-by-search) | How the pinion tooth counts determine whether two readings identify a single turret angle at startup |
 | `RollingShutter` | [Camera Calibration](/docs/vision/calibration#56-rolling-vs-global-shutter) | A tag captured by a rolling or global shutter while the robot turns or drives, with the skew, blur, and pose errors that follow |
 
 ## Static diagrams

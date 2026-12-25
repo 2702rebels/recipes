@@ -1,6 +1,6 @@
 import { ELEVATOR } from "@/lib/elevator";
 
-import { TAU } from "../swerve-module-art/space";
+import { TAU } from "../illustration/space";
 import { PER_METER } from "./space";
 
 /** Travel of each sliding joint, in drawing units. */

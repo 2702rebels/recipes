@@ -1,4 +1,22 @@
-import { brushed, edgeOf, GLINT, INK, lit, tone, type Finish } from "./finish";
+import { edgeOf, GLINT, INK, tone, type Finish } from "../illustration/materials";
+import { kidney, polygon, spurTooth, stripe } from "../illustration/outlines";
+import { crest, type Layer } from "../illustration/solids";
+import {
+  circle,
+  dot,
+  place,
+  plus,
+  polar,
+  radians,
+  spread,
+  TAU,
+  times,
+  UP,
+  upright,
+  type Axis,
+  type Flat,
+} from "../illustration/space";
+import { bevel, type Cone } from "./bevel";
 import {
   BEVEL_GEAR,
   BEVEL_MODULE,
@@ -8,53 +26,33 @@ import {
   DRIVE_GEAR,
   DRIVE_MOTOR,
   DRIVE_PINION,
-  fall,
-  polar,
-  screws,
-  shadow,
-  spread,
   SPUR_MODULE,
   STEER_ANGLE,
   STEER_GEAR,
   STEER_MOTOR,
   STEER_PINION,
-  stripe,
   TRANSFER,
-  turning,
-  UP,
   Z,
 } from "./layout";
 import {
   barrel,
-  bevel,
   bore,
-  crest,
-  kidney,
-  lathe,
-  openings,
-  plate,
-  polygon,
-  ring,
-  spurTooth,
-  toothed,
-  type Cone,
-  type Layer,
-} from "./solids";
-import {
+  brushed,
   CAMERA_AZIMUTH,
-  circle,
-  dot,
-  place,
-  plus,
-  radians,
+  fall,
+  lathe,
+  lit,
+  openings,
+  pathOf,
+  plate,
   RIGHT,
-  TAU,
-  times,
-  upright,
+  ring,
+  screws,
+  shadow,
+  toothed,
+  turning,
   VIEW,
-  type Axis,
-  type Flat,
-} from "./space";
+} from "./studio";
 
 /* The gear train: two spur pairs above the deck, a 1:1 pair over the tire, and the bevel pair beside the wheel. */
 
@@ -128,23 +126,23 @@ const spurGear = (
     ...(rim
       ? [
           {
-            shape: [circle(axis, rim + 0.2, s1), ...holes.map((hole) => hole.map((p) => place(axis, p, s1)))],
+            d: pathOf([circle(axis, rim + 0.2, s1), ...holes.map((hole) => hole.map((p) => place(axis, p, s1)))]),
             fill: shine(0.86, "steel"),
-            edge: edgeOf("steel"),
+            stroke: edgeOf("steel"),
             width: 0.4,
             hollow: true,
           },
         ]
       : []),
     {
-      shape: rim ? [high, circle(axis, rim, s1)] : [high],
+      d: pathOf(rim ? [high, circle(axis, rim, s1)] : [high]),
       fill: shine(1, finish),
-      edge: edgeOf(finish),
+      stroke: edgeOf(finish),
       width: 0.45,
       hollow: true,
     },
     turning(axis, rim ? [rim + 1.2, root - 1.2] : [root - 1.2], s1),
-    { shape: paint, fill: GLINT, edge: edgeOf(finish), width: 0.25 },
+    { d: pathOf(paint), fill: GLINT, stroke: edgeOf(finish), width: 0.25 },
   ];
 };
 
@@ -153,7 +151,7 @@ const meshed = (pinion: number, gear: number, degrees: number) =>
   radians(degrees) + TAU / 2 - (TAU / 2 - gear * radians(degrees)) / pinion;
 
 const hexShaft = (axis: Axis, turn: number, s0: number, s1: number) =>
-  plate(axis, polygon(6, 5.77, turn), s0, s1, "drive", { chamfer: 0.6 });
+  plate(axis, polygon(6, 5.77, turn), s0, s1, "amber", { chamfer: 0.6 });
 
 /** Steering pinion and fork gear. Azimuth is in radians and the motor position is in turns. */
 export const steerGears = (azimuth: number, steerTurns: number): Layer[] => {
@@ -165,7 +163,7 @@ export const steerGears = (azimuth: number, steerTurns: number): Layer[] => {
       meshed(STEER_PINION, STEER_GEAR, STEER_ANGLE),
       -TAU * steerTurns,
       Z.ring,
-      "steer"
+      "blue"
     ),
     ...lathe(
       STEER_MOTOR,
@@ -177,7 +175,7 @@ export const steerGears = (azimuth: number, steerTurns: number): Layer[] => {
       ],
       "steel"
     ),
-    ...spurGear(CENTER, STEERED, 0, azimuth, Z.ring, "steer"),
+    ...spurGear(CENTER, STEERED, 0, azimuth, Z.ring, "blue"),
     shadow([circle(upright(x, y), 47, Z.ringTop)], [circle(CENTER, 57.5, Z.ringTop)], 0.4),
     ...lathe(
       CENTER,
@@ -209,7 +207,7 @@ export const driveGears = (shaft: number, driveTurns: number): Layer[] => {
       meshed(DRIVE_PINION, DRIVE_GEAR, DRIVE_ANGLE),
       -TAU * driveTurns,
       Z.drive,
-      "drive"
+      "amber"
     ),
     ...lathe(
       DRIVE_MOTOR,
@@ -221,7 +219,7 @@ export const driveGears = (shaft: number, driveTurns: number): Layer[] => {
       ],
       "steel"
     ),
-    ...spurGear(CENTER, DRIVEN, 0, shaft, Z.drive, "drive"),
+    ...spurGear(CENTER, DRIVEN, 0, shaft, Z.drive, "amber"),
     ...lathe(
       CENTER,
       [
@@ -233,7 +231,7 @@ export const driveGears = (shaft: number, driveTurns: number): Layer[] => {
       "aluminum"
     ),
     ...hexShaft(CENTER, shaft, Z.driveTop + 3.4, end),
-    { shape: [stripe(CENTER, 0, 4.8, end, shaft + CAMERA_AZIMUTH, 0.9)], fill: INK },
+    { d: pathOf([stripe(CENTER, 0, 4.8, end, shaft + CAMERA_AZIMUTH, 0.9)]), fill: INK },
   ];
 };
 
@@ -241,10 +239,10 @@ export const driveGears = (shaft: number, driveTurns: number): Layer[] => {
 export const transferGears = (side: Axis, shaft: number, sideTurn: number): [Layer[], Layer[]] => {
   const boss = (axis: Axis) => barrel(axis, 10.5, Z.transferTop, Z.crown, "aluminum");
   return [
-    [...spurGear(CENTER, { count: TRANSFER }, 0, shaft, Z.transfer, "drive"), ...boss(CENTER)],
+    [...spurGear(CENTER, { count: TRANSFER }, 0, shaft, Z.transfer, "amber"), ...boss(CENTER)],
     [
       // Half a tooth of phase, so a gap takes the other gear's tooth.
-      ...spurGear(side, { count: TRANSFER }, TAU / 2 / TRANSFER, sideTurn, Z.transfer, "drive"),
+      ...spurGear(side, { count: TRANSFER }, TAU / 2 / TRANSFER, sideTurn, Z.transfer, "amber"),
       ...boss(side),
     ],
   ];
@@ -265,11 +263,11 @@ const FOLLOWER: Cone = {
 
 /** The shaft beside the wheel: the small bevel gear at its lower end, its hub, and the hex up to the 1:1 pair. */
 export const sideShaft = (side: Axis, turn: number): Layer[] => {
-  const { layers, heel } = bevel(side, DRIVER, turn, "drive");
+  const { layers, heel } = bevel(side, DRIVER, turn, "amber");
   return [
     ...barrel(side, 7, 19, 29, "cavity", 11),
     ...layers,
-    { shape: [heel], fill: lit("drive", UP, 0.95), edge: edgeOf("drive"), width: 0.4 },
+    { d: pathOf([heel]), fill: lit("amber", UP, 0.95), stroke: edgeOf("amber"), width: 0.4 },
     ...lathe(
       side,
       [
@@ -277,7 +275,7 @@ export const sideShaft = (side: Axis, turn: number): Layer[] => {
         [34, 8.6],
         [34.8, 7.8],
       ],
-      "drive"
+      "amber"
     ),
     ...hexShaft(side, turn, 34.8, Z.transfer),
   ];
@@ -293,18 +291,18 @@ export const HUB = { r: 9, front: 7.5 };
 export const wheelGear = (axle: Axis, roll: number): Layer[] => {
   // Half a tooth of phase, so a gap takes the side shaft's tooth.
   const phase = roll + TAU / 2 / BEVEL_GEAR;
-  const { layers, toe, heel, ends, back, root } = bevel(axle, FOLLOWER, phase, "drive");
+  const { layers, toe, heel, ends, back, root } = bevel(axle, FOLLOWER, phase, "amber");
   const body = [...barrel(axle, root, back, 17.5, "steel", 26), ...ends];
   if (dot(VIEW, axle.w) > 0) return [...layers, ...body, ...ring(axle, 0, 26, 17.5, "steel")];
   const floor = 11.6;
   const lip = (1 - FOLLOWER.face) * back;
-  const paint = { fill: GLINT, edge: edgeOf("drive"), width: 0.3 };
+  const paint = { fill: GLINT, stroke: edgeOf("amber"), width: 0.3 };
   return [
     ...body,
     ...ring(axle, 0, 17, floor, "steel", -1),
     ...bore(axle, 17, lip, floor, "steel"),
     turning(axle, [15.8], floor),
-    { shape: [stripe(axle, 9.6, 16.9, floor, WHEEL_MARK + roll, 1.2)], ...paint },
+    { d: pathOf([stripe(axle, 9.6, 16.9, floor, WHEEL_MARK + roll, 1.2)]), ...paint },
     ...screws(
       axle,
       spread(6, (roll * 360) / TAU + 30).map((a): Flat => polar(13, a)),
@@ -315,12 +313,12 @@ export const wheelGear = (axle: Axis, roll: number): Layer[] => {
     ...barrel(axle, HUB.r, HUB.front, floor, "steel"),
     ...layers,
     {
-      shape: [toe, circle(axle, 17, lip)],
-      fill: tone("drive", 0.42),
-      edge: edgeOf("drive"),
+      d: pathOf([toe, circle(axle, 17, lip)]),
+      fill: tone("amber", 0.42),
+      stroke: edgeOf("amber"),
       width: 0.35,
       hollow: true,
     },
-    { shape: [crest(toe, heel, BEVEL_GEAR, toothAt(WHEEL_MARK + roll, BEVEL_GEAR, phase))], ...paint },
+    { d: pathOf([crest(toe, heel, BEVEL_GEAR, toothAt(WHEEL_MARK + roll, BEVEL_GEAR, phase))]), ...paint },
   ];
 };

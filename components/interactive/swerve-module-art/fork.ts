@@ -1,37 +1,25 @@
-import { EDGE, edgeOf, GLINT, INK, lit, shaded, tone } from "./finish";
-import { HUB, sideShaft, transferGears, wheelGear, WHEEL_MARK } from "./gears";
-import { polar, screws, SIDE, spread, stripe, Z } from "./layout";
-import {
-  barrel,
-  bore,
-  crest,
-  kidney,
-  lathe,
-  lines,
-  plate,
-  polygon,
-  ring,
-  rounded,
-  toothed,
-  type Layer,
-  type Tooth,
-} from "./solids";
+import { EDGE, edgeOf, GLINT, INK, tone } from "../illustration/materials";
+import { kidney, polygon, rounded, stripe, type Tooth } from "../illustration/outlines";
+import { crest, type Layer } from "../illustration/solids";
 import {
   at,
   circle,
   dot,
-  facing,
   place,
+  polar,
   radians,
+  spread,
   TAU,
   times,
   upright,
-  VIEW,
   type Axis,
   type Contour,
   type Flat,
   type Vec,
-} from "./space";
+} from "../illustration/space";
+import { HUB, sideShaft, transferGears, WHEEL_MARK, wheelGear } from "./gears";
+import { SIDE, Z } from "./layout";
+import { barrel, bore, facing, lathe, lines, lit, pathOf, plate, ring, screws, shaded, toothed, VIEW } from "./studio";
 
 /* The fork turns about the steering axis and carries the wheel, which stays centered on that axis. */
 
@@ -58,7 +46,7 @@ const wheel = (axle: Axis, roll: number): Layer[] => {
   const [near, web] = [side * WHEEL.half, side * 5];
   const out = times(axle.w, side);
   const mark = roll + WHEEL_MARK;
-  const paint = { fill: tone("drive", 0.56), edge: edgeOf("drive"), width: 0.3 };
+  const paint = { fill: tone("amber", 0.56), stroke: edgeOf("amber"), width: 0.3 };
   const ridge = facing(axle).near;
   const rows = [...LUG_ROWS]
     .sort((a, b) => side * (a.s0 - b.s0))
@@ -73,9 +61,9 @@ const wheel = (axle: Axis, roll: number): Layer[] => {
         const end = (i: number) => rim.slice(i * points, (i + 1) * points);
         const painted = shown.filter((i) => (stagger ? PAINTED.middle : PAINTED.outer).includes(i));
         return [
-          { shape: shown.map(end), fill: lit("rubber", out, 1.1), edge: EDGE, width: 0.3 },
+          { d: pathOf(shown.map(end)), fill: lit("rubber", out, 1.1), stroke: EDGE, width: 0.3 },
           {
-            shape: painted.flatMap((i) => (front ? [end(i), crest(low, high, LUGS, i)] : [end(i)])),
+            d: pathOf(painted.flatMap((i) => (front ? [end(i), crest(low, high, LUGS, i)] : [end(i)]))),
             ...paint,
           },
         ];
@@ -90,11 +78,11 @@ const wheel = (axle: Axis, roll: number): Layer[] => {
     ...bore(axle, 27.5, Math.min(near, web), Math.max(near, web), "aluminum"),
     ...ring(axle, 0, 27.5, web, "aluminum", side, 0.62),
     {
-      shape: spread(6).map((a) =>
-        kidney(13, 24, radians(a) + roll, radians(21), 2.4).map((p): Vec => place(axle, p, web))
+      d: pathOf(
+        spread(6).map((a) => kidney(13, 24, radians(a) + roll, radians(21), 2.4).map((p): Vec => place(axle, p, web)))
       ),
       fill: tone("cavity", 0.3),
-      edge: EDGE,
+      stroke: EDGE,
       width: 0.4,
     },
     ...rows.flatMap(({ lugs }) => lugs),
@@ -114,7 +102,7 @@ const wheel = (axle: Axis, roll: number): Layer[] => {
       0.28
     ),
     ...ring(axle, 27.5, 29.5, near, "aluminum", side),
-    { shape: [stripe(axle, 27.5, 37.4, near, mark, 3.6)], ...paint },
+    { d: pathOf([stripe(axle, 27.5, 37.4, near, mark, 3.6)]), ...paint },
   ];
 };
 
@@ -214,7 +202,7 @@ export const wheelShadow = (azimuth: number): Layer[] => {
       ],
       x * 0.9
     );
-    return { shape: [outline.map((p) => place(crown, p, Z.baseTop))], fill: INK, opacity: 0.09 };
+    return { d: pathOf([outline.map((p) => place(crown, p, Z.baseTop))]), fill: INK, opacity: 0.09 };
   });
 };
 
@@ -260,6 +248,6 @@ export const fork = (azimuth: number, roll: number, shaft: number): Layer[] => {
       2.8,
       2.2
     ),
-    { shape: crownMark(crown), fill: tone("steer", 0.56), edge: edgeOf("steer"), width: 0.3 },
+    { d: pathOf(crownMark(crown)), fill: tone("blue", 0.56), stroke: edgeOf("blue"), width: 0.3 },
   ];
 };

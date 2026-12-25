@@ -1,42 +1,47 @@
-import { brushed, EDGE, GLINT, INK, lit, tone, type Finish } from "./finish";
-import {
-  CENTER,
-  DRIVE_MOTOR,
-  fall,
-  hatch,
-  polar,
-  roundShadow,
-  screws,
-  shadow,
-  shift,
-  spread,
-  STEER_MOTOR,
-  turning,
-  UP,
-  Z,
-} from "./layout";
-import { barrel, lathe, lines, plate, ring, rounded, type Layer } from "./solids";
+import { EDGE, GLINT, INK, tone, type Finish } from "../illustration/materials";
+import { rounded } from "../illustration/outlines";
+import type { Layer } from "../illustration/solids";
 import {
   arc,
   at,
-  CAMERA_AZIMUTH,
   circle,
-  cross,
-  facing,
-  FRONT,
   place,
   plus,
+  polar,
   radians,
-  RIGHT,
+  shift,
+  spread,
   TAU,
   times,
+  UP,
   upright,
-  VIEW,
   type Axis,
   type Contour,
   type Flat,
   type Vec,
-} from "./space";
+} from "../illustration/space";
+import { CENTER, DRIVE_MOTOR, hatch, STEER_MOTOR, Z } from "./layout";
+import {
+  barrel,
+  brushed,
+  cable,
+  CAMERA_AZIMUTH,
+  facing,
+  fall,
+  FRONT,
+  lathe,
+  lines,
+  lit,
+  pathOf,
+  plate,
+  RIGHT,
+  ring,
+  roundShadow,
+  screws,
+  shadow,
+  spheres,
+  turning,
+} from "./studio";
 
 /* The stand: base, posts, the cut-away deck with its steering bearing, and the bridge that carries the motors. */
 
@@ -113,9 +118,9 @@ const dataPlate = (): Layer[] => {
       0.75
     ),
     {
-      shape: [-13.5, 13.5].map((x) => circle(shift(axis, x, 0), 1.1, Z.baseTop + 0.9)),
+      d: pathOf([-13.5, 13.5].map((x) => circle(shift(axis, x, 0), 1.1, Z.baseTop + 0.9))),
       fill: tone("steel", 0.3),
-      edge: EDGE,
+      stroke: EDGE,
       width: 0.25,
     },
   ];
@@ -124,7 +129,7 @@ const dataPlate = (): Layer[] => {
 /** Soft shadow of the whole stand on the bench, built from outlines that shrink toward the middle. */
 const benchShadow = (): Layer[] =>
   Array.from({ length: 12 }, (_, i) => 2 - i * 0.9).map((inset) => ({
-    shape: [shadowOf(baseOutline(inset, 13 - inset), Z.baseBottom + 4, Z.foot)],
+    d: pathOf([shadowOf(baseOutline(inset, 13 - inset), Z.baseBottom + 4, Z.foot)]),
     fill: INK,
     opacity: 0.035,
   }));
@@ -178,7 +183,7 @@ export const base = (): Layer[] => [
     1.6
   ),
   ...[14, 12.5, 11].map((r) => ({
-    shape: POSTS.map(([x, y]) => circle(upright(x, y), r, Z.baseTop)),
+    d: pathOf(POSTS.map(([x, y]) => circle(upright(x, y), r, Z.baseTop))),
     fill: INK,
     opacity: 0.14,
   })),
@@ -246,13 +251,20 @@ const openRing = (r0: number, r1: number, s: number, gap: number): Contour => {
 /** Outer wall of an open ring on both sides of the gap, from its cut around to `end` degrees. */
 const openBarrel = (r: number, s0: number, s1: number, gap: number, end = 90): Layer => ({
   ...barrel(CENTER, r, s0, s1, "steel")[0],
-  shape: [-1, 1].map((side): Contour => {
-    const [a, b] = [CAMERA_AZIMUTH + side * radians(gap), CAMERA_AZIMUTH + side * radians(end)];
-    return [arc(CENTER, r, s0, a, b), arc(CENTER, r, s1, b, a)];
-  }),
+  d: pathOf(
+    [-1, 1].map((side): Contour => {
+      const [a, b] = [CAMERA_AZIMUTH + side * radians(gap), CAMERA_AZIMUTH + side * radians(end)];
+      return [arc(CENTER, r, s0, a, b), arc(CENTER, r, s1, b, a)];
+    })
+  ),
 });
 
-const flatSteel = (shape: Contour[]): Layer => ({ shape, fill: lit("steel", UP), edge: EDGE, width: 0.35 });
+const flatSteel = (shape: Contour[]): Layer => ({
+  d: pathOf(shape),
+  fill: lit("steel", UP),
+  stroke: EDGE,
+  width: 0.35,
+});
 
 /** Both ends of a part that is cut open at the front. `opens` is the direction each cut faces. */
 export const cuts = (gap: number) => [
@@ -268,9 +280,9 @@ export const cutFace = (
   finish: Finish,
   dim = 1.25
 ): Layer => ({
-  shape: [profile.map(([r, s]) => at(axis, r, angle, s))],
+  d: pathOf([profile.map(([r, s]) => at(axis, r, angle, s))]),
   fill: lit(finish, plus(times(axis.u, -opens * Math.sin(angle)), times(axis.v, opens * Math.cos(angle))), dim),
-  edge: EDGE,
+  stroke: EDGE,
   width: 0.4,
 });
 
@@ -386,14 +398,7 @@ export const balls = (azimuth: number): Layer[] => {
     .map(radians)
     .filter((a) => Math.cos(a - CAMERA_AZIMUTH) > 0.2)
     .map((a) => at(CENTER, BALL_CIRCLE, a, 65));
-  const lift = cross(VIEW, RIGHT);
-  const disc = (r: number, x: number, y: number) =>
-    centers.map((o) => circle({ o: plus(o, plus(times(RIGHT, x), times(lift, y))), u: RIGHT, v: lift, w: VIEW }, r, 0));
-  return [
-    { shape: disc(2.75, 0, 0), fill: tone("steel", 0.32), edge: EDGE, width: 0.4 },
-    { shape: disc(1.9, -0.45, 0.5), fill: tone("steel", 0.62) },
-    { shape: disc(0.75, -0.85, 1), fill: tone("steel", 1) },
-  ];
+  return spheres(centers, 2.75);
 };
 
 /** Steering collar: the tube that joins the fork's crown to the large steering gear, around the drive shaft. */
@@ -422,7 +427,7 @@ export const collar = (azimuth: number): Layer[] => {
       ],
       "steel"
     ),
-    { shape: slots, fill: tone("cavity", 0.4), edge: EDGE, width: 0.3 },
+    { d: pathOf(slots), fill: tone("cavity", 0.4), stroke: EDGE, width: 0.3 },
   ];
 };
 
@@ -442,24 +447,6 @@ export const spacers = (): Layer[] =>
       "aluminum"
     )
   );
-
-/** Smooth cable between two points, leaving and arriving along the given handles. */
-const cable = (from: Vec, out: Vec, into: Vec, to: Vec, width: number): Layer[] => {
-  const points = Array.from({ length: 25 }, (_, i): Vec => {
-    const t = i / 24;
-    const k = 1 - t;
-    return plus(
-      plus(times(from, k * k * k), times(out, 3 * k * k * t)),
-      plus(times(into, 3 * k * t * t), times(to, t * t * t))
-    );
-  });
-  const glint = points.map((p) => plus(p, times(cross(VIEW, RIGHT), width * 0.16)));
-  return [
-    lines([points], EDGE, width),
-    lines([points], tone("rubber", 0.62), width * 0.72),
-    lines([glint], tone("rubber", 1), width * 0.18),
-  ];
-};
 
 /** Connector block at the back of the bridge, wired to both motors. */
 const wiring = (): Layer[] => {
@@ -506,9 +493,9 @@ const wiring = (): Layer[] => {
       { chamfer: 0.8 }
     ),
     {
-      shape: [-9, -3, 3, 9].map((x) => wall(x - 2, x + 2, low + 2, low + 6)),
+      d: pathOf([-9, -3, 3, 9].map((x) => wall(x - 2, x + 2, low + 2, low + 6))),
       fill: tone("cavity", 0.2),
-      edge: tone("anodized", 0.9),
+      stroke: tone("anodized", 0.9),
       width: 0.35,
     },
     ...run(DRIVE_MOTOR, 1, 25, 143, -8),

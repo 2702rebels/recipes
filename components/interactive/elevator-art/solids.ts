@@ -1,33 +1,30 @@
-import { EDGE, GLINT, INK, tone, type Finish } from "../swerve-module-art/finish";
-import { dot, plus, TAU, times, unit, type Flat, type Vec } from "../swerve-module-art/space";
-import { line, project, trace, VIEW } from "./space";
-
-/** One painted path. `barrel` picks a gradient that rounds a cylinder. */
-export interface Layer {
-  d: string;
-  fill?: string;
-  barrel?: Barrel;
-  stroke?: string;
-  width?: number;
-  opacity?: number;
-  /** Leaves the inner outlines of the path open. */
-  hollow?: boolean;
-}
+import { EDGE, GLINT, INK, tone, type Finish } from "../illustration/materials";
+import { area } from "../illustration/outlines";
+import { lightFrom, roundStops, type Ramp } from "../illustration/paint";
+import type { Layer } from "../illustration/solids";
+import {
+  at,
+  disc,
+  dot,
+  plus,
+  TAU,
+  times,
+  trace,
+  unit,
+  UP,
+  type Axis,
+  type Flat,
+  type Vec,
+} from "../illustration/space";
+import { facing, line, project, VIEW } from "./space";
 
 export type AxisName = "x" | "y" | "z";
-export type Barrel = `${Finish}-${AxisName}`;
 
-/** Light direction, high over the viewer's left shoulder. */
-const KEY = unit([-0.5, 0.5, 0.78]);
-
-/** Light level from 0 to 1 on a surface with normal n. */
-const level = (n: Vec) => {
-  const mirror = 2 * dot(n, VIEW) * dot(n, KEY) - dot(VIEW, KEY);
-  return 0.16 + 0.56 * Math.max(0, dot(n, KEY)) + 0.3 * Math.max(0, mirror) ** 8;
-};
+/** One lamp, high over the viewer's left shoulder. */
+const light = lightFrom(VIEW, 0.16, [{ from: unit([-0.5, 0.5, 0.78]), diffuse: 0.56, gleam: 0.3, focus: 8 }]);
 
 /** Color of a flat face. */
-export const lit = (finish: Finish, n: Vec, dim = 1) => tone(finish, level(n) * dim);
+export const lit = (finish: Finish, n: Vec, dim = 1) => tone(finish, light(n) * dim);
 
 /** Planes an outline can be drawn on. Each one maps outline coordinates and a depth to a world point. */
 const PLANES = {
@@ -59,12 +56,6 @@ export const block = (x0: number, y0: number, x1: number, y1: number, r = 0, ste
           return [x + r * Math.cos(a), y + r * Math.sin(a)];
         })
       );
-
-const area = (outline: readonly Flat[]) =>
-  outline.reduce((sum, [x, y], i) => {
-    const [u, v] = outline[(i + 1) % outline.length];
-    return sum + x * v - u * y;
-  }, 0);
 
 interface PrismOptions {
   holes?: readonly (readonly Flat[])[];
@@ -150,23 +141,21 @@ export const box = (low: Vec, high: Vec, finish: Finish, dim = 1): Layer[] => {
   ];
 };
 
-const SPOKES: Record<AxisName, { u: Vec; v: Vec; w: Vec }> = {
-  x: { u: [0, 1, 0], v: [0, 0, -1], w: [-1, 0, 0] },
-  y: { u: [1, 0, 0], v: [0, 0, -1], w: [0, 1, 0] },
-  z: { u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] },
+/** Frames of round parts. Each w points out of the end that faces the viewer. */
+const FRAMES: Record<AxisName, Axis> = {
+  x: { o: [0, 0, 0], u: [0, 1, 0], v: [0, 0, -1], w: [-1, 0, 0] },
+  y: { o: [0, 0, 0], u: [1, 0, 0], v: [0, 0, -1], w: [0, 1, 0] },
+  z: { o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], w: UP },
 };
 
 /** Point on a round part at angle a. */
-const rim = (axis: AxisName, centre: Vec, r: number, a: number) => {
-  const { u, v } = SPOKES[axis];
-  return plus(centre, plus(times(u, r * Math.cos(a)), times(v, r * Math.sin(a))));
-};
+const rim = (axis: AxisName, centre: Vec, r: number, a: number) => at({ ...FRAMES[axis], o: centre }, r, a, 0);
 
 const ring = (axis: AxisName, centre: Vec, r: number, steps = 28) =>
   Array.from({ length: steps }, (_, i) => rim(axis, centre, r, (i / steps) * TAU));
 
 /** Angle on a round part that faces the viewer most directly. */
-const nearest = (axis: AxisName) => Math.atan2(dot(SPOKES[axis].v, VIEW), dot(SPOKES[axis].u, VIEW));
+const nearest = (axis: AxisName) => facing(FRAMES[axis]).near;
 
 /** Angles where the front of a cylinder along x starts and ends, measured down from the side facing the viewer. */
 export const VISIBLE_X = [nearest("x") - TAU / 4, nearest("x") + TAU / 4] as const;
@@ -174,6 +163,17 @@ export const VISIBLE_X = [nearest("x") - TAU / 4, nearest("x") + TAU / 4] as con
 /** Line around the visible half of a round part. */
 export const band = (axis: AxisName, centre: Vec, r: number) =>
   line(Array.from({ length: 13 }, (_, i) => rim(axis, centre, r, nearest(axis) + (i / 12 - 0.5) * (TAU / 2))));
+
+const LIMBS = Array.from({ length: 11 }, (_, i) => (i / 10 - 0.5) * 0.97 * Math.PI);
+/** Direction across a bar along each axis, over its bounding box. */
+const ACROSS = { x: [0, 0, 0, 1], y: [0, 1, 1, 0], z: [1, 0, 0, 0] } as const;
+
+/** Rounds every bar with one finish and direction. It spans the bar's bounding box, so all those bars share it. */
+const barrel = (axis: AxisName, finish: Finish): Ramp => ({
+  key: `${finish}-${axis}`,
+  stops: roundStops(nearest(axis), FRAMES[axis], LIMBS, (n) => lit(finish, n)),
+  box: ACROSS[axis],
+});
 
 const hull = (points: readonly Flat[]) => {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -209,13 +209,11 @@ export const rod = (
   const cap = ring(axis, along(axis, centre, near), r, steps).map(project);
   const body = trace(hull([...cap, ...ring(axis, along(axis, centre, far), r, steps).map(project)]));
   return [
-    { d: body, barrel: `${finish}-${axis}`, stroke: EDGE, width: 0.6 },
-    { d: trace(cap), fill: lit(finish, SPOKES[axis].w, dim), stroke: GLINT, width: 0.35, opacity: 0.45 },
+    { d: body, fill: barrel(axis, finish), stroke: EDGE, width: 0.6 },
+    { d: trace(cap), fill: lit(finish, FRAMES[axis].w, dim), stroke: GLINT, width: 0.35, opacity: 0.45 },
   ];
 };
 
-const disc = ([x, y]: Flat, r: number) =>
-  `M${(x - r).toFixed(2)} ${y.toFixed(2)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const discs = (points: readonly Vec[], r: number, dx = 0, dy = 0) =>
   points
     .map((p) => project(p))
@@ -239,13 +237,3 @@ export const screws = (points: readonly Vec[], r = 1.7): Layer[] => [
   { d: discs(points, r * 0.62, -0.25, -0.35), fill: tone("steel", 0.85) },
   { d: discs(points, r * 0.4), fill: INK },
 ];
-
-/** Colors down or across the visible half of a cylinder. */
-export const barrelStops = (axis: AxisName, finish: Finish) =>
-  Array.from({ length: 11 }, (_, i) => {
-    const a = (i / 10 - 0.5) * 0.97 * Math.PI;
-    const { u, v } = SPOKES[axis];
-    const angle = nearest(axis) + a;
-    const n = plus(times(u, Math.cos(angle)), times(v, Math.sin(angle)));
-    return { offset: Math.round((0.5 + Math.sin(a) / 2) * 1000) / 1000, color: lit(finish, n) };
-  });

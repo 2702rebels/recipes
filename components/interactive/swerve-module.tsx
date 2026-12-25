@@ -6,16 +6,17 @@ import { Tread } from "@/components/diagrams/hardware";
 import { driveTurnsAt, moduleMotion, type DriveState } from "@/lib/swerve-module";
 
 import { ActionButton, Readout, Widget } from "./controls";
+import { AMBER, BLUE } from "./illustration/materials";
+import { TAU } from "./illustration/space";
 import { SwerveModuleArt } from "./swerve-module-art";
-import { DRIVE_COLOR, STEER_COLOR } from "./swerve-module-art/finish";
-import { CAMERA_AZIMUTH, TAU } from "./swerve-module-art/space";
+import { CAMERA_AZIMUTH } from "./swerve-module-art/studio";
 import styles from "./swerve-module.module.css";
 
 const LEVERS = {
   drive: {
     label: "Drive",
     name: "Drive motor speed",
-    color: DRIVE_COLOR,
+    color: AMBER,
     // At 30 frames/s, 40 rpm advances the 15-tooth pinion by one third of a tooth per frame.
     limit: 40,
     unit: " rpm",
@@ -26,7 +27,7 @@ const LEVERS = {
   azimuth: {
     label: "Azimuth",
     name: "Azimuth angle",
-    color: STEER_COLOR,
+    color: BLUE,
     limit: 180,
     unit: "°",
     top: "+180°",
@@ -173,12 +174,12 @@ const TopView = ({ angle }: { angle: number }) => (
         </g>
         <path
           d="M-6 -26L0 -34L6 -26Z"
-          fill={STEER_COLOR}
+          fill={BLUE}
         />
       </g>
       <circle
         r="3"
-        fill={DRIVE_COLOR}
+        fill={AMBER}
         stroke="var(--color-plot-glint)"
         strokeWidth={1.3}
       />

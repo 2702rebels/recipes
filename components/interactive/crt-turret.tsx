@@ -1,19 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { Power } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 
-import { Hub } from "@/components/diagrams/hardware";
-import { crtReadings, crtSolve, crtUniqueRange, DEFAULT_CRT, gcd, lcm, type CrtGearing } from "@/lib/homing";
+import { crtReadings, crtSolve, crtUniqueRange, DEFAULT_CRT, gcd, lcm, wrapHalf, type CrtGearing } from "@/lib/homing";
 
-import { fmt, Readout, Slider, Widget } from "./controls";
+import { ActionButton, fmt, Readout, Slider, Widget } from "./controls";
+import { AMBER, BLUE } from "./illustration/materials";
+import { TAU } from "./illustration/space";
+import { TurretArt } from "./turret-art";
+import { RING } from "./turret-art/layout";
 import { px } from "./vision-views";
 
-const TRUTH = "var(--color-plot-4)";
 const GOOD = "var(--color-plot-3)";
-const BAD = "var(--color-plot-2)";
+const WARNING = "var(--color-plot-danger-line)";
+const TRUTH = "var(--color-fd-foreground)";
 const MUTED = "var(--color-plot-muted)";
-const METAL = "var(--color-metal)";
-const INK = "var(--color-fd-foreground)";
 const CARD = "var(--color-fd-card)";
 
 /** Defaults that reproduce the worked example on the Two Encoders page. */
@@ -22,190 +24,9 @@ const DEFAULT_TRAVEL = 270;
 /** Largest miss (teeth) the solver accepts. */
 const ACCEPT = 0.25;
 
-/** Point at `angle` (degrees, counterclockwise from up on screen) and `r` pixels from `(cx, cy)`. */
-const polar = (cx: number, cy: number, r: number, angle: number): [number, number] => {
-  const a = (angle * Math.PI) / 180;
-  return [px(cx - r * Math.sin(a)), px(cy - r * Math.cos(a))];
-};
-
-/** Gear with one tooth per encoder pitch and a pointer measured counterclockwise from up. */
-const Gear = ({
-  cx,
-  cy,
-  r,
-  teeth,
-  angle,
-  pointer,
-}: {
-  cx: number;
-  cy: number;
-  r: number;
-  teeth: number;
-  angle: number;
-  pointer: string;
-}) => {
-  const pitch = 360 / teeth;
-  const rim =
-    Array.from({ length: teeth }, (_, i) => {
-      const point = (delta: number, radius: number) => polar(cx, cy, radius, angle + (i + delta) * pitch).join(",");
-      return `L${point(-0.35, r)} L${point(-0.2, r + 3)} L${point(0.2, r + 3)} L${point(0.35, r)}`;
-    })
-      .join("")
-      .replace(/^L/, "M") + "Z";
-  const [tx, ty] = polar(cx, cy, r - 4, angle);
-  const ring = r > 50;
-  return (
-    <g>
-      <path
-        d={rim}
-        stroke={MUTED}
-        strokeWidth={0.8}
-        fill={METAL}
-        strokeLinejoin="round"
-      />
-      <circle
-        cx={cx}
-        cy={cy}
-        r={r * 0.85}
-        fill={CARD}
-        stroke={MUTED}
-      />
-      <g transform={`translate(${cx} ${cy}) rotate(${-angle})`}>
-        {Array.from({ length: ring ? 8 : 4 }, (_, i) => (
-          <g
-            key={i}
-            transform={`rotate(${(i + 0.5) * (ring ? 45 : 90)})`}>
-            <path
-              d={`M0 ${-r * 0.21}V${-r * 0.83}`}
-              stroke={METAL}
-              strokeWidth={ring ? 8 : 4}
-              opacity={0.7}
-            />
-            {ring && (
-              <circle
-                cy={-r * 0.92}
-                r={2.3}
-                fill="var(--color-plot-graphite)"
-              />
-            )}
-          </g>
-        ))}
-        <circle
-          r={r * 0.78}
-          stroke={METAL}
-          fill="none"
-          strokeWidth={ring ? 3 : 1}
-        />
-        <circle
-          r={r * 0.28}
-          fill={METAL}
-        />
-      </g>
-      <line
-        x1={cx}
-        y1={cy}
-        x2={tx}
-        y2={ty}
-        stroke={pointer}
-        strokeWidth={2.5}
-        strokeLinecap="round"
-      />
-      <Hub
-        x={cx}
-        y={cy}
-        r={ring ? 15 : 6}
-      />
-      <circle
-        cx={tx}
-        cy={ty}
-        r={ring ? 4 : 2.3}
-        fill={pointer}
-        stroke={CARD}
-      />
-    </g>
-  );
-};
-
-const GW = 280;
-const GH = 320;
-
-/** Top view of the turret gear and the two encoder pinions meshing with it. */
-const GearView = ({ g, angle, readings }: { g: CrtGearing; angle: number; readings: { a: number; b: number } }) => {
-  const cx = GW / 2;
-  const cy = 179;
-  const R = 88;
-  // The pinions are drawn larger than scale so their pointers are visible.
-  const radius = (teeth: number) => 10 + 0.75 * teeth;
-  const pinions = [
-    { label: "A", teeth: g.a, at: 42, reading: readings.a },
-    { label: "B", teeth: g.b, at: -42, reading: readings.b },
-  ];
-  return (
-    <svg
-      viewBox={`0 0 ${GW} ${GH}`}
-      role="img"
-      aria-label={`Turret gear with ${g.turret} teeth at ${Math.round(angle)} degrees, with encoder pinions of ${g.a} and ${g.b} teeth`}
-      className="mx-auto h-auto w-full max-w-xs">
-      <Gear
-        cx={cx}
-        cy={cy}
-        r={R}
-        teeth={g.turret}
-        angle={angle}
-        pointer={TRUTH}
-      />
-      <text
-        x={cx}
-        y={cy + R + 24}
-        textAnchor="middle"
-        className="fill-fd-foreground text-xs font-semibold">
-        {`Turret, ${g.turret}T`}
-      </text>
-      <text
-        x={cx}
-        y={cy + R + 40}
-        textAnchor="middle"
-        className="fill-fd-muted-foreground font-mono text-[11px]">
-        {`${fmt(angle, 4)}°`}
-      </text>
-      {pinions.map((p) => {
-        const r = radius(p.teeth);
-        const [px0, py0] = polar(cx, cy, R + r + 3, p.at);
-        // A pinion on the ring turns the opposite way. The encoder is inverted in its config to count with the turret.
-        return (
-          <g key={p.label}>
-            <Gear
-              cx={px0}
-              cy={py0}
-              r={r}
-              teeth={p.teeth}
-              angle={-p.reading * 360}
-              pointer={INK}
-            />
-            <text
-              x={px0}
-              y={py0 - r - 20}
-              textAnchor="middle"
-              className="fill-fd-foreground text-xs font-semibold">
-              {`${p.label}, ${p.teeth}T`}
-            </text>
-            <text
-              x={px0}
-              y={py0 - r - 7}
-              textAnchor="middle"
-              className="fill-fd-muted-foreground font-mono text-[11px]">
-              {fmt(p.reading, 3)}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-};
-
 const CW = 640;
-const CH = 230;
-const PAD = { top: 22, right: 16, bottom: 40, left: 52 };
+const CH = 252;
+const PAD = { top: 30, right: 24, bottom: 54, left: 66 };
 /** Top of the miss axis, in teeth. Taller stems are clipped. */
 const Y_MAX = 2;
 
@@ -230,7 +51,7 @@ const CandidateChart = ({
   for (let v = Math.ceil(-travel / xStep) * xStep; v <= travel + 1e-9; v += xStep) xTicks.push(v);
   const accepted = solution.status === "ok";
   return (
-    <figure className="m-0">
+    <figure className="m-0 @max-md:[&_text]:text-[20px]">
       <svg
         viewBox={`0 0 ${CW} ${CH}`}
         role="img"
@@ -267,24 +88,24 @@ const CandidateChart = ({
           <text
             key={t}
             x={sx(t)}
-            y={CH - PAD.bottom + 16}
+            y={CH - PAD.bottom + 21}
             textAnchor="middle"
             className="fill-fd-muted-foreground text-[11px]">
-            {t}
+            {String(t).replace("-", "−")}
           </text>
         ))}
         <text
           x={PAD.left + innerW / 2}
-          y={CH - 6}
+          y={CH - 8}
           textAnchor="middle"
           className="fill-fd-muted-foreground text-xs">
           Candidate turret angle (°)
         </text>
         <text
-          transform={`translate(14 ${PAD.top + innerH / 2}) rotate(-90)`}
+          transform={`translate(18 ${PAD.top + innerH / 2}) rotate(-90)`}
           textAnchor="middle"
           className="fill-fd-muted-foreground text-xs">
-          Encoder B misses by (teeth)
+          B error (teeth)
         </text>
         <line
           x1={sx(truth)}
@@ -297,9 +118,9 @@ const CandidateChart = ({
         {solution.candidates.map((c, i) => {
           const x = sx(c.turret * 360);
           const miss = Math.abs(c.mismatch);
-          const isBest = i === solution.best;
+          const isBest = solution.status === "ambiguous" ? solution.matches.includes(c) : i === solution.best;
           const correct = Math.abs(c.turret * 360 - truth) < 1e-6;
-          const color = isBest ? (correct ? GOOD : BAD) : MUTED;
+          const color = isBest ? (accepted && correct ? GOOD : WARNING) : MUTED;
           return (
             <g key={i}>
               <line
@@ -357,167 +178,290 @@ const CandidateChart = ({
   );
 };
 
-/**
- * Two absolute encoders on pinions with different tooth counts, meshed with one turret gear. Encoder A fits one
- * turret angle per turn of its pinion. The solver predicts encoder B for each and keeps the one that matches, if the
- * match is within a quarter tooth. Shows how the solve holds up as the encoders disagree, and where the range runs out.
- */
-export const CrtTurret = () => {
-  const [angleRaw, setAngle] = useState(DEFAULT_ANGLE);
-  const [travel, setTravel] = useState(DEFAULT_TRAVEL);
-  const [turretTeeth, setTurretTeeth] = useState(DEFAULT_CRT.turret);
-  const [a, setA] = useState(DEFAULT_CRT.a);
-  const [b, setB] = useState(DEFAULT_CRT.b);
-  const [disagreement, setDisagreement] = useState(0);
+const clamp = (deg: number, limit: number) => Math.min(limit, Math.max(-limit, deg));
+const degrees = (angle: number) => `${Number(angle.toFixed(2))}°`.replace("-", "−");
+const turns = (value: number) => `${((Math.round(value * 1000) % 1000) / 1000).toFixed(3)} rot`;
 
-  const g: CrtGearing = { turret: turretTeeth, a, b };
-  const angle = Math.min(travel, Math.max(-travel, angleRaw));
-  const toothDeg = 360 / turretTeeth;
-  const readings = crtReadings(g, angle / 360, disagreement / 360);
-  const solution = crtSolve(g, readings.a, readings.b, -travel / 360, travel / 360, ACCEPT);
-  const unique = crtUniqueRange(g) * 360;
-  const shared = gcd(a, b);
-  const best = solution.best >= 0 ? solution.candidates[solution.best] : null;
-  const solvedDeg = solution.turret * 360;
-  const off = Number.isFinite(solvedDeg) ? solvedDeg - angle : Number.NaN;
-  const fits = solution.candidates.filter((c) => Math.abs(c.mismatch) <= ACCEPT).map((c) => c.turret * 360);
-  const bestMiss = Math.abs(best?.mismatch ?? Number.NaN);
-  const runnerUp = Math.min(
-    ...solution.candidates.filter((_, i) => i !== solution.best).map((c) => Math.abs(c.mismatch))
-  );
-  /** A miss in teeth, in words. */
-  const teeth = (t: number) =>
-    t < 0.005 ? "0 teeth" : t < 0.995 ? `${fmt(t, 2)} of a tooth` : t < 1.005 ? "1 tooth" : `${fmt(t, 2)} teeth`;
-
-  let status: string;
-  if (solution.status === "ambiguous") {
+const resultText = (solution: ReturnType<typeof crtSolve>, angle: number) => {
+  const { candidates, matches, best, status, turret } = solution;
+  const miss = (n: number) => {
+    const t = Math.abs(n);
+    return t < 1e-8 ? "0 teeth" : Math.abs(t - 1) < 1e-8 ? "1 tooth" : `${fmt(t, 4)} teeth`;
+  };
+  if (status === "ambiguous") {
     const which =
-      fits.length === 2
-        ? `${fits.map((d) => `${fmt(d, 4)}°`).join(" and ")} both fit`
-        : `${fits.length} candidates fit`;
-    status = `Ambiguous: ${which}. The travel is longer than the unique range, so the code can't tell them apart.`;
-  } else if (solution.status === "refused") {
-    status = `Refused: the closest candidate misses encoder B by ${teeth(bestMiss)}, more than a quarter. The code should report an error and keep the turret still.`;
-  } else if (Math.abs(off) > 1e-6) {
-    status = `Wrong: ${fmt(solvedDeg, 4)}° is accepted, but it is ${fmt(Math.abs(off), 4)}° off. The encoders disagree by more than three quarters of a tooth, so a wrong candidate fits better than the right one.`;
-  } else {
-    status = `Solved: ${fmt(solvedDeg, 4)}°. Encoder B misses it by ${teeth(bestMiss)}${Number.isFinite(runnerUp) ? `, and the next best candidate by ${teeth(runnerUp)}` : ""}.`;
+      matches.length === 2
+        ? matches.map((c) => degrees(c.turret * 360)).join(" and ") + " both fit"
+        : `${matches.length} angles fit both encoders`;
+    return `Ambiguous. ${which}. The readings repeat within the allowed travel.`;
   }
+  if (best < 0) return "No angle in the allowed travel fits A. Keep the turret still.";
+  if (status === "refused")
+    return `No match. The nearest angle misses B by ${miss(candidates[best].mismatch)}. Keep the turret still.`;
+  const error = Math.abs(turret * 360 - angle);
+  if (error > 1e-6)
+    return `Wrong match. The solver accepts ${degrees(turret * 360)}, an error of ${degrees(error)}. The shifted B reading fits a different angle.`;
+  if (candidates.length === 1)
+    return `Only ${degrees(turret * 360)} fits A within the travel. B agrees within tolerance.`;
+  const runnerUp = Math.min(...candidates.filter((_, i) => i !== best).map((c) => Math.abs(c.mismatch)));
+  const residual = Math.abs(candidates[best].mismatch);
+  const agreement = residual < 1e-8 ? "B matches exactly." : `B is off by ${miss(residual)}.`;
+  return `${candidates.length} angles fit A. Only ${degrees(turret * 360)} fits both. ${agreement} The next closest angle misses by ${miss(runnerUp)}.`;
+};
+
+type Step = { from: number; to: number; durationMs: number };
+
+const pointerTurns = (event: PointerEvent<SVGCircleElement>) => {
+  const matrix = event.currentTarget.getScreenCTM();
+  if (!matrix) return null;
+  const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  // Near the center even a tiny move can reverse the heading.
+  return Math.hypot(x, y) < RING * 0.2 ? null : Math.atan2(y, x) / TAU;
+};
+
+/** Rotate a turret by hand and recover its position from two single-turn encoders after a power cycle. */
+export const CrtTurret = () => {
+  const [angle, setAngle] = useState(DEFAULT_ANGLE);
+  const [travel, setTravel] = useState(DEFAULT_TRAVEL);
+  const [gearing, setGearing] = useState(DEFAULT_CRT);
+  const [disagreement, setDisagreement] = useState(0);
+  const [powered, setPowered] = useState(true);
+  const [step, setStep] = useState<Step | null>(null);
+  const drag = useRef<{ id: number; pointer: number | null; angle: number } | null>(null);
+  const { a, b, turret } = gearing;
+  const toothDeg = 360 / turret;
+  const repeatDeg = a * toothDeg;
+  const readings = crtReadings(gearing, angle / 360, disagreement / 360);
+  const solution = crtSolve(gearing, readings.a, readings.b, -travel / 360, travel / 360, ACCEPT);
+  const shared = gcd(a, b);
+  const solved = powered && !step && solution.status === "ok";
+
+  useEffect(() => {
+    if (!step) return;
+    let last: number | undefined;
+    let elapsed = 0;
+    const tick = (now: number) => {
+      // Advance by less than half a tooth even if a slow frame or hidden tab interrupts the move.
+      elapsed += Math.min(40, now - (last ?? now));
+      last = now;
+      const fraction = Math.min(1, elapsed / step.durationMs);
+      if (fraction === 1) {
+        setAngle(step.to);
+        setStep(null);
+        return;
+      }
+      setAngle(step.from + (step.to - step.from) * fraction);
+      frame = requestAnimationFrame(tick);
+    };
+    let frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
+
+  const hold = () => {
+    drag.current = null;
+    setStep(null);
+  };
+  const changeGear = (key: keyof CrtGearing, teeth: number) => {
+    hold();
+    setGearing((prev) => ({ ...prev, [key]: teeth }));
+  };
+  const turnA = (sign: 1 | -1) => {
+    const target = angle + sign * repeatDeg;
+    const to = clamp(target, travel);
+    return (
+      <ActionButton
+        disabled={step !== null || Math.abs(target - to) > 1e-8}
+        onClick={() => {
+          hold();
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setAngle(to);
+          else setStep({ from: angle, to, durationMs: a * 100 });
+        }}>
+        {sign === 1 ? "+1 turn of A" : "−1 turn of A"}
+      </ActionButton>
+    );
+  };
+  const grab = (event: PointerEvent<SVGCircleElement>) => {
+    if (event.button !== 0 || drag.current) return;
+    const pointer = pointerTurns(event);
+    if (pointer === null) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setStep(null);
+    drag.current = { id: event.pointerId, pointer, angle };
+  };
+  const turn = (event: PointerEvent<SVGCircleElement>) => {
+    const active = drag.current;
+    if (active?.id !== event.pointerId) return;
+    const next = pointerTurns(event);
+    if (next !== null && active.pointer !== null) {
+      active.angle = clamp(active.angle + 360 * wrapHalf(next - active.pointer), travel);
+      setAngle(active.angle);
+    }
+    active.pointer = next;
+  };
+  const release = (event: PointerEvent<SVGCircleElement>) => {
+    if (drag.current?.id === event.pointerId) drag.current = null;
+  };
+
+  const gearControl = (key: keyof CrtGearing, name: string, color: string | undefined, display: string) => {
+    const isRing = key === "turret";
+    return (
+      <div className="grid min-w-0 gap-1 px-1.5 @md:px-4 print:[&_input]:hidden">
+        <Slider
+          label={
+            <span className="flex items-center gap-1 text-xs">
+              {color && (
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+              )}
+              {isRing ? (
+                name
+              ) : (
+                <>
+                  <span className="@max-md:sr-only">Pinion </span>
+                  {name}
+                </>
+              )}
+            </span>
+          }
+          value={gearing[key]}
+          min={isRing ? 120 : 10}
+          max={isRing ? 260 : 40}
+          step={1}
+          format={(v) => `${v}T`}
+          onChange={(v) => changeGear(key, v)}
+        />
+        <div className="text-center font-mono text-xs tabular-nums @md:text-base">{display}</div>
+      </div>
+    );
+  };
 
   return (
     <Widget title="Two encoders on a turret gear">
-      <div className="grid gap-5 sm:grid-cols-[minmax(0,17rem)_1fr]">
-        <GearView
-          g={g}
-          angle={angle}
-          readings={readings}
-        />
-        <div className="flex flex-col gap-4">
-          <Slider
-            label="Turret angle"
-            value={angle}
-            min={-travel}
-            max={travel}
-            step={0.5}
-            format={(v) => `${fmt(v, 4)}°`}
-            onChange={setAngle}
-          />
-          <Slider
-            label="Travel each way from center"
-            value={travel}
-            min={90}
-            max={540}
-            step={5}
-            format={(v) => `±${v}°`}
-            onChange={setTravel}
-          />
-          <Slider
-            label="Encoder disagreement"
-            value={disagreement}
-            min={-2}
-            max={2}
-            step={0.05}
-            format={(v) => `${v.toFixed(2)}°, ${fmt(v / toothDeg, 2)} tooth`}
-            onChange={setDisagreement}
-          />
-          <div className="grid grid-cols-3 gap-3">
-            <Slider
-              label="Turret"
-              value={turretTeeth}
-              min={120}
-              max={260}
-              step={1}
-              format={(v) => `${v}T`}
-              onChange={setTurretTeeth}
-            />
-            <Slider
-              label="Pinion A"
-              value={a}
-              min={10}
-              max={40}
-              step={1}
-              format={(v) => `${v}T`}
-              onChange={setA}
-            />
-            <Slider
-              label="Pinion B"
-              value={b}
-              min={10}
-              max={40}
-              step={1}
-              format={(v) => `${v}T`}
-              onChange={setB}
+      <div className="@container grid gap-3">
+        <div className="overflow-hidden rounded-xl border border-fd-border">
+          <div className="illustration select-none [&_svg]:block">
+            <TurretArt
+              gearing={gearing}
+              angleDeg={angle}
+              ringEvents={{
+                onPointerDown: grab,
+                onPointerMove: turn,
+                onPointerUp: release,
+                onPointerCancel: release,
+                onLostPointerCapture: release,
+              }}
             />
           </div>
+          <div className="grid grid-cols-3 divide-x divide-fd-border border-t border-fd-border py-2">
+            {gearControl("a", "A", AMBER, powered ? turns(readings.a) : "Off")}
+            {gearControl("turret", "Ring", undefined, degrees(angle))}
+            {gearControl("b", "B", BLUE, powered ? turns(readings.b) : "Off")}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 items-center gap-2 @md:grid-cols-[auto_1fr_auto] print:hidden">
+          {turnA(-1)}
+          <div className="col-span-2 row-start-1 @md:col-span-1 @md:col-start-2">
+            <Slider
+              label="Turret angle"
+              value={Number(angle.toFixed(1))}
+              min={-travel}
+              max={travel}
+              step={0.1}
+              format={() => degrees(angle)}
+              onChange={(v) => {
+                hold();
+                setAngle(v);
+              }}
+            />
+          </div>
+          {turnA(1)}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+          <span className="max-w-100 text-xs text-fd-muted-foreground">
+            Drag the ring or use the slider. Step by {degrees(repeatDeg)} to turn pinion A once.
+          </span>
+          <ActionButton
+            primary={!powered}
+            onClick={() => {
+              hold();
+              setPowered(!powered);
+            }}>
+            <span className="inline-flex items-center gap-1.5">
+              <Power
+                size={14}
+                aria-hidden
+              />
+              {powered ? "Power off" : "Power on"}
+            </span>
+          </ActionButton>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Readout
+            label={`Unique range (${lcm(a, b)} teeth)`}
+            value={fmt(crtUniqueRange(gearing) * 360, 5)}
+            unit="°"
+          />
+          <Readout
+            label="Solved angle"
+            value={solved ? degrees(solution.turret * 360) : "—"}
+            emphasis={solved && Math.abs(solution.turret * 360 - angle) < 1e-6}
+          />
+        </div>
+        <p
+          className="m-0 text-sm text-pretty"
+          aria-live="polite">
+          {!powered
+            ? "Power is off. Move the ring by hand, then switch power on to recover its angle from the two readings."
+            : step
+              ? "Watch the two pinions. A will return to its starting mark."
+              : resultText(solution, angle)}
+        </p>
+        {powered && (
+          <CandidateChart
+            solution={solution}
+            travel={travel}
+            truth={angle}
+            toothDeg={toothDeg}
+          />
+        )}
+        <div className="grid gap-3 border-t border-fd-border pt-3 print:[&_input]:hidden">
+          <div className="grid gap-3 @md:grid-cols-2">
+            <Slider
+              label="Travel each way from center"
+              value={travel}
+              min={90}
+              max={540}
+              step={5}
+              format={(v) => `±${v}°`}
+              onChange={(v) => {
+                hold();
+                setTravel(v);
+                setAngle(clamp(angle, v));
+              }}
+            />
+            <Slider
+              label="Encoder disagreement"
+              value={disagreement}
+              min={-2}
+              max={2}
+              step={0.05}
+              format={(v) => `${v.toFixed(2)}°`.replace("-", "−")}
+              onChange={setDisagreement}
+            />
+          </div>
+          <p className="m-0 text-xs text-fd-muted-foreground">
+            T means teeth. The pinions turn opposite the ring. Both encoders count up as the turret turns
+            counterclockwise.{" "}
+            {disagreement === 0
+              ? "Both read zero at home."
+              : `The error shifts B's reading by ${fmt(disagreement / toothDeg, 3).replace("-", "−")} ring teeth without moving the gears.`}
+            {shared > 1 &&
+              ` The pinions share a factor of ${shared}, so both readings repeat after ${lcm(a, b)} teeth.`}
+          </p>
         </div>
       </div>
-
-      <CandidateChart
-        solution={solution}
-        travel={travel}
-        truth={angle}
-        toothDeg={toothDeg}
-      />
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Readout
-          label={`Encoder A (${a}T)`}
-          value={fmt(readings.a, 3)}
-          unit="rot"
-        />
-        <Readout
-          label={`Encoder B (${b}T)`}
-          value={fmt(readings.b, 3)}
-          unit="rot"
-        />
-        <Readout
-          label={`Unique range (${lcm(a, b)} teeth)`}
-          value={fmt(unique, 4)}
-          unit="°"
-        />
-        <Readout
-          label="Solved angle"
-          value={Number.isFinite(solvedDeg) ? fmt(solvedDeg, 4) : "—"}
-          unit="°"
-          emphasis
-        />
-      </div>
-      <p
-        className="text-sm"
-        aria-live="polite">
-        {status}
-        {shared > 1 && ` The pinions share a factor of ${shared}, which cuts the range to ${lcm(a, b)} teeth.`}
-      </p>
-      <p className="text-xs text-fd-muted-foreground">
-        Top view, with the pinions drawn larger than scale. The pinions turn opposite to the turret, so each encoder is
-        inverted in its config to count up as the turret turns positive (counterclockwise). Both read 0 with the turret
-        at 0°. The chart has one stem for each turret angle in the travel that fits encoder A, {a} teeth (
-        {fmt(a * toothDeg, 3)}°) apart. Its height is how far encoder B misses the reading that angle predicts, in teeth
-        of the turret gear. If travel is shorter than the unique range, the other candidates miss by at least one tooth
-        minus the disagreement. At or beyond that range, two angles can give identical readings. A filled dot marks a
-        unique accepted match. The model adds the disagreement to encoder B to represent backlash, offset error, or
-        motion between readings.
-      </p>
     </Widget>
   );
 };

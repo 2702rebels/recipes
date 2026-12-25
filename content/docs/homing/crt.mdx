@@ -58,16 +58,19 @@ $$
 
 **Why a quarter tooth?** Two different candidates in the unique range are a whole number of teeth apart. Their predicted readings on B differ by at least one tooth, even after wrapping. With less than a quarter tooth of disagreement, the right candidate stays close and the others miss by more than three quarters of a tooth. A large error can still make a wrong answer look right.
 
+**Can the turret move without changing encoder A's reading?** Start at 225°. Press **+1 turn of A** and watch the marks on the two pinions. The ring moves 34.2° to 259.2°. A returns to 0.579 rotation while B changes from 0.952 to 0.857.
+
 <CrtTurret />
 
-At the defaults (225°, travel ±270°), 16 angles fit A. Only 225° matches B. The model adds the entire disagreement to encoder B. On the robot, errors in either encoder matter.
+**Read the chart.** Each stem is an angle that fits A. Its height shows how far B misses the predicted reading, in teeth. Arrows mark misses above two teeth. At the default settings, 16 angles fit A. Only 225° matches B within a quarter tooth. A filled dot marks the single accepted angle. Compare it with the vertical dashed line at the true angle to spot a wrong answer.
 
-Press **Reset** between experiments.
+Press **Reset** between experiments. The model puts all the measurement error on B. On a robot, either encoder can be off.
 
-1. **Change the disagreement.** At 0.40° the solve gives 225°. At 0.90° it refuses. At +1.80° it accepts −151.2°, a 376.2° error. At −1.80° it accepts −117°, a 342° error.
-2. **Make the pinions equal.** With both at 19 teeth, every candidate matches, and the solve is ambiguous everywhere.
-3. **Try 18 and 21 teeth.** They share a factor of 3, so the remainders repeat together every 126 teeth, a range of only 227°.
+1. **Simulate a restart.** Press **Power off**, move the ring by hand, then press **Power on**. The solver gets only the two new readings. The ring angle stays visible so you can check the result.
+2. **Make the pinions equal.** Set B to 19 teeth. Now both readings repeat together every 34.2°. Every candidate matches.
+3. **Try 18 and 21 teeth.** They share a factor of 3, so the remainders repeat together every 126 teeth, a range of only 226.8°.
 4. **Widen the travel to ±360°.** Set the turret to 359°. Both 359° and −359.2° fit.
+5. **Change the disagreement.** At 0.40° the solve gives 225°. At 0.90° it refuses. At +1.80° it accepts −151.2°, a 376.2° error. At −1.80° it accepts −117°, a 342° error.
 
 ## 5.4 Choosing the tooth counts
 
@@ -127,7 +130,7 @@ static Optional<Double> solveTurret(double readA, double readB) {
     double predictedB = turret * TURRET_TEETH / B_TEETH;
     // How far encoder B misses this candidate, in teeth of the turret gear.
     double miss = Math.abs(MathUtil.inputModulus(readB - predictedB, -0.5, 0.5)) * B_TEETH;
-    if (miss <= 0.25) {
+    if (miss <= 0.25 + 1e-9) { // Allow for roundoff at exactly a quarter tooth.
       if (match.isPresent()) return Optional.empty(); // Ambiguous.
       match = Optional.of(turret);
     }

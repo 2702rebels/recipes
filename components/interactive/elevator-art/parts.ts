@@ -1,7 +1,8 @@
-import { EDGE, GLINT, INK, tone } from "../swerve-module-art/finish";
-import type { Flat, Vec } from "../swerve-module-art/space";
+import { EDGE, GLINT, INK, tone } from "../illustration/materials";
+import type { Layer } from "../illustration/solids";
+import type { Flat, Vec } from "../illustration/space";
 import { CABLE_Y, DRUM, DRUM_R, ENDS, MAX_PLATES, PLATE, RUN, SHEAVE_R, SHEAVES, SHELF, STROKE, ZERO } from "./layout";
-import { band, block, box, drilled, prism, rod, row, screws, type Layer } from "./solids";
+import { band, block, box, drilled, prism, rod, row, screws } from "./solids";
 import { line, PER_METER } from "./space";
 
 const mirrored = (outline: readonly Flat[]): Flat[] => outline.map(([x, z]): Flat => [-x, z]).reverse();

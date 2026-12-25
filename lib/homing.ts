@@ -65,6 +65,8 @@ export type CrtStatus = "ok" | "refused" | "ambiguous";
 export interface CrtSolution {
   /** Every turret angle in the travel that fits encoder A. */
   candidates: CrtCandidate[];
+  /** Candidates whose predicted reading for B is within tolerance. */
+  matches: CrtCandidate[];
   /** Index of the candidate that best fits encoder B, or -1 if there are none. */
   best: number;
   status: CrtStatus;
@@ -73,10 +75,8 @@ export interface CrtSolution {
 }
 
 /**
- * Finds the turret angle from the two readings by search. Encoder A fits one turret angle per turn of its pinion, so
- * list every one inside the travel `[min, max]`, predict encoder B for each, and keep the closest. A candidate is
- * accepted only if B agrees within `accept` teeth. Wrong candidates miss by at least one whole tooth, so a quarter
- * tooth keeps a safe margin. More than one candidate inside `accept` means the travel is longer than the unique range.
+ * List every angle in `[min, max]` that fits A. Return an angle only when exactly one prediction for B
+ * is within `accept` teeth of the reading. Travel spanning a full repeat can yield multiple matches.
  */
 export const crtSolve = (
   g: CrtGearing,
@@ -100,10 +100,10 @@ export const crtSolve = (
   candidates.forEach((c, i) => {
     if (best < 0 || Math.abs(c.mismatch) < Math.abs(candidates[best].mismatch)) best = i;
   });
-  const within = candidates.filter((c) => Math.abs(c.mismatch) <= accept).length;
-  const status: CrtStatus =
-    within > 1 ? "ambiguous" : best < 0 || Math.abs(candidates[best].mismatch) > accept ? "refused" : "ok";
-  return { candidates, best, status, turret: status === "ok" ? candidates[best].turret : Number.NaN };
+  // Converting between turns and teeth can put an exact quarter tooth just over the boundary.
+  const matches = candidates.filter((c) => Math.abs(c.mismatch) <= accept + 1e-9);
+  const status: CrtStatus = matches.length > 1 ? "ambiguous" : matches.length === 0 ? "refused" : "ok";
+  return { candidates, matches, best, status, turret: status === "ok" ? matches[0].turret : Number.NaN };
 };
 
 /** A turret homed by a hall effect sensor that sees a magnet on the turret gear. */

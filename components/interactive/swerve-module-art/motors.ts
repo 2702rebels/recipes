@@ -1,8 +1,10 @@
-import { EDGE, GLINT, tone, type Finish } from "./finish";
-import { DRIVE_MOTOR, hatch, polar, screws, spread, STEER_MOTOR, stripe, turning, Z } from "./layout";
-import { barrel, bore, lathe, lines, ring, rounded, toothed, type Layer, type Tooth } from "./solids";
+import { EDGE, GLINT, tone, type Finish } from "../illustration/materials";
+import { rounded, stripe, type Tooth } from "../illustration/outlines";
+import type { Layer } from "../illustration/solids";
+import { arc, at, circle, polar, radians, spread, TAU, type Axis, type Contour } from "../illustration/space";
+import { DRIVE_MOTOR, hatch, STEER_MOTOR, Z } from "./layout";
 import { box, cutFace, cuts } from "./stand";
-import { arc, at, CAMERA_AZIMUTH, circle, radians, TAU, type Axis, type Contour } from "./space";
+import { barrel, bore, CAMERA_AZIMUTH, lathe, lines, pathOf, ring, screws, toothed, turning } from "./studio";
 
 /* Two finned motors on the bridge. The drive motor's can is cut open to show its rotor. */
 
@@ -102,7 +104,7 @@ export const rotor = (turn: number): Layer[] => {
   const poles = [
     magnets("aluminum", (i) => i > 0 && i % 2 === 0),
     magnets("anodized", (i) => i % 2 === 1),
-    magnets("drive", (i) => i === 0),
+    magnets("amber", (i) => i === 0),
   ];
   const sleeve = (s0: number, s1: number) => barrel(DRIVE_MOTOR, ROTOR.r + 0.3, s0, s1, "steel");
   return [
@@ -143,13 +145,20 @@ export const driveMotorFront = (): Layer[] => {
       ),
       ...windings.map(([s0, s1]) => cutFace(axis, side, rounded(box(14.6, 21, s0, s1), 1.8, 4), "anodized", 1.4)),
       {
-        shape: windings.flatMap(([s0, s1]) =>
-          [0, 1, 2].flatMap((row) =>
-            [0, 1, 2, 3].map((column) => {
-              const [r0, s] = [15.6 + column * 1.5, s0 + 1 + ((s1 - s0 - 2) * row) / 2];
-              const spot: Axis = { o: at(axis, r0, side.angle, s), u: axis.w, v: radial(side.angle), w: across(side) };
-              return circle(spot, 0.6, 0);
-            })
+        d: pathOf(
+          windings.flatMap(([s0, s1]) =>
+            [0, 1, 2].flatMap((row) =>
+              [0, 1, 2, 3].map((column) => {
+                const [r0, s] = [15.6 + column * 1.5, s0 + 1 + ((s1 - s0 - 2) * row) / 2];
+                const spot: Axis = {
+                  o: at(axis, r0, side.angle, s),
+                  u: axis.w,
+                  v: radial(side.angle),
+                  w: across(side),
+                };
+                return circle(spot, 0.6, 0);
+              })
+            )
           )
         ),
         fill: tone("aluminum", 0.7),
@@ -171,11 +180,11 @@ const shaftEnd = ({ axis, r, top }: Can, turn: number, paint: Finish): Layer[] =
     ],
     "steel"
   ),
-  { shape: [stripe(axis, 0, r * 0.27, top + 11, MARKED_MAGNET + turn, 0.9)], fill: tone(paint, 0.56) },
+  { d: pathOf([stripe(axis, 0, r * 0.27, top + 11, MARKED_MAGNET + turn, 0.9)]), fill: tone(paint, 0.56) },
 ];
 
 /** Rotor shaft ends on top of both motors. Their paint marks show how far each rotor has turned. */
 export const shaftEnds = (driveTurn: number, steerTurn: number): Layer[] => [
-  ...shaftEnd(STEER_CAN, steerTurn, "steer"),
-  ...shaftEnd(DRIVE_CAN, driveTurn, "drive"),
+  ...shaftEnd(STEER_CAN, steerTurn, "blue"),
+  ...shaftEnd(DRIVE_CAN, driveTurn, "amber"),
 ];

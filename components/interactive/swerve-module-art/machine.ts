@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 
+import type { Layer } from "../illustration/solids";
+import { TAU } from "../illustration/space";
 import { fork, wheelShadow } from "./fork";
 import { driveGears, steerGears } from "./gears";
 import { DRIVE_GEAR, DRIVE_PINION } from "./layout";
 import { driveMotorBack, driveMotorFront, rotor, shaftEnds, steerMotor } from "./motors";
-import type { Layer } from "./solids";
-import { TAU } from "./space";
 import { balls, base, bridge, collar, deck, posts, raceEnds, spacers } from "./stand";
 
 /** Positions of the moving parts, in turns. */
