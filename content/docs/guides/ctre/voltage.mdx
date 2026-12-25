@@ -35,15 +35,15 @@ $$
 V(t) = k_S \cdot \mathrm{sgn}(v_{\text{ref}}) + k_V \cdot v_{\text{ref}} + k_P \cdot (v_{\text{ref}} - v_{\text{measured}}) + k_I \int (v_{\text{ref}} - v_{\text{measured}})\,dt
 $$
 
-**Why skip kD?** Differentiating a noisy velocity reading makes the noise worse. If you know the desired acceleration, pass it through [`VelocityVoltage.Acceleration`](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/controls/VelocityVoltage.html) and use kA.
+**Why skip kD?** Differentiating a noisy velocity reading makes the noise worse. If you generate a profile in robot code, pass the desired acceleration through [`VelocityVoltage.Acceleration`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/controls/VelocityVoltage.html) for kA feedforward. This field alone won't generate a ramp.
 
-To reduce supply current during spin-up, try a [`MotionMagicVelocityVoltage`](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/controls/MotionMagicVelocityVoltage.html) profile. With kI and kD at zero, the output is
+To let the Talon ramp the flywheel speed, use [`MotionMagicVelocityVoltage`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/controls/MotionMagicVelocityVoltage.html). With kI and kD at zero, the output is
 
 $$
 V(t) = k_S \cdot \mathrm{sgn}(v_{\text{ref}}) + k_V \cdot v_{\text{ref}}(t) + k_A \cdot a_{\text{ref}}(t) + k_P \cdot (v_{\text{ref}}(t) - v_{\text{measured}})
 $$
 
-The profile ramps the velocity target using the request's `Acceleration`. If it's zero, the controller uses `MotionMagicAcceleration`. Set `MotionMagicJerk` to smooth changes in acceleration.
+**Change the spin-up rate.** Set [`MotionMagicAcceleration`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/configs/MotionMagicConfigs.html#MotionMagicAcceleration) to a positive rate in flywheel rotations/s² first. Its default is zero. To reduce supply current while the drivetrain accelerates, send the same speed target with a smaller positive rate using `withAcceleration(...)`. Send `withAcceleration(0)` to restore the configured rate. Jerk still comes from `MotionMagicJerk`.
 
 ### 2.1.2 Parameter Effects
 
@@ -117,7 +117,7 @@ Keep the default `UseVelocitySign` with Motion Magic. The profile supplies veloc
 
 ### 2.2.3 Recommended Mode
 
-**Start with Motion Magic Expo for large moves.** A plain `PositionVoltage` step can work for small aim corrections. A large step can drive the output to its limit and cause overshoot.
+**Start with Motion Magic Expo for large moves.** A plain `PositionVoltage` step can work for small aim corrections. A large step can drive the output to its limit and cause overshoot. If the same turret needs fast sweeps and gentle moves, see [changing a profile during motion](/docs/guides/ctre/motion-magic-expo#144-changing-a-profile-during-motion).
 
 ### 2.2.4 Tuning Procedure
 
@@ -296,6 +296,8 @@ $$
 
 - **Cascade rigging.** The stages move together at fixed speed ratios. With a constant drum radius and load, the required gravity torque stays the same throughout travel.
 - **Continuous rigging.** Stages can move one after another, changing the load when the next stage engages. If the change matters, use a different slot for each section of travel or supply the gravity term through the request's `FeedForward` with slot kG set to zero.
+
+**If a load change leaves a persistent error**, tune the other gains first. For loops that use kI, the 2027 beta adds [IntegrAdapt](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/configs/Slot0Configs.html#IntegrAdaptScalar) with Phoenix Pro. It adjusts the integral term while leaving the motion profile alone. `IntegrAdaptScalar` sets the strength from 0 to 1. `IntegrAdaptRampTime` sets the ramp time from 0 to 1 s. Zero in either setting disables IntegrAdapt.
 
 ### 2.4.4 Recommended Mode
 

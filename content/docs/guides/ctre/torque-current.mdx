@@ -104,6 +104,8 @@ $$
 
 kS covers friction, kG supports the load, kA supplies acceleration, and kV covers drag. Feedback corrects the remaining error.
 
+**Changing the move?** On [`DynamicMotionMagicExpoTorqueCurrentFOC`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/controls/DynamicMotionMagicExpoTorqueCurrentFOC.html), `withKA` changes the **profile** in volts per mechanism rotation/s². The **slot** kA above still uses stator amps per mechanism rotation/s². See [dynamic profiles](/docs/guides/ctre/motion-magic-expo#144-changing-a-profile-during-motion) for the hardware requirements and a two-speed turret example.
+
 ### Recommended order for tuning a profiled torque-current controller
 
 <Procedure mechanism="Profiled (Motion Magic)" mode="torque">

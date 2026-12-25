@@ -17,6 +17,8 @@ Start by choosing what the controller should send to the motor. This **output fa
 
 Both voltage and torque-current requests obey [stator and supply current limits](https://v6.docs.ctr-electronics.com/en/stable/docs/hardware-reference/talonfx/improving-performance-with-current-limits.html). **Stator current** flows through the motor windings and sets torque. **Supply current** comes from the battery. At low speed, a motor can produce high torque while drawing little supply current.
 
+For a temporary change in torque or battery draw, see [dynamic current limits](#151-dynamic-current-limits) after the tuning workflow.
+
 ## 1.2 The Gain Slot Model
 
 Each [gain slot](https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/configs/Slot0Configs.html) stores a set of tuning values. The request selects `Slot0`, `Slot1`, or `Slot2`. The controller adds two kinds of output.
@@ -77,6 +79,8 @@ A **motion profile** gives the controller a series of targets between the start 
 | Motion Magic, `MotionMagicVoltage` or `MotionMagicTorqueCurrentFOC` | You want to specify cruise speed and acceleration | A trapezoidal velocity profile. An optional jerk limit rounds the corners into an S-curve. Jerk is how fast acceleration changes. |
 | [Motion Magic Expo](/docs/guides/ctre/motion-magic-expo#141-motion-magic-expo-in-detail), `MotionMagicExpoVoltage` or `MotionMagicExpoTorqueCurrentFOC` | Our starting point for arms, elevators, and turrets | A motor model that asks for less acceleration as speed rises. |
 
+To change speed or acceleration limits while the mechanism moves, use a [dynamic request](/docs/guides/ctre/motion-magic-expo#144-changing-a-profile-during-motion).
+
 Motion Magic supplies a position, velocity, and acceleration reference each loop.
 
 $$
@@ -99,3 +103,50 @@ A profile limits the requested motion. The actual mechanism can lag or overshoot
 8. **Refine the profile.** Compare measured position and speed with the references on short and long moves. Test both directions under the heaviest expected load.
 
 </Procedure>
+
+### 1.5.1 Dynamic Current Limits
+
+**2027 beta.** Phoenix 6 Java 27.0.0-beta-1 lets a control request [temporarily replace the motor's configured current limits](https://v6.docs.ctr-electronics.com/en/latest/docs/yearly-changes/yearly-changelog.html#dynamic-current-limits). For example, an intake roller can pull hard to collect a game piece, then use less stator current to hold it.
+
+**Check the hardware first.** This feature requires Phoenix Pro and CAN FD, a faster version of the CAN network. Use a [CANivore](https://store.ctr-electronics.com/products/canivore), CTRE's USB-to-CAN FD adapter, or [set up experimental CAN FD on SystemCore S2](/docs/swerve-drive/anatomy#can-buses-on-systemcore). On classic CAN the motor ignores the overrides. **Choose configured stator and supply limits that are safe on their own.**
+
+```java
+import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.controls.VoltageOut;
+import com.ctre.phoenix6.controls.params.FDCurrentLimitsParams;
+
+private final VoltageOut rollerRequest = new VoltageOut(0);
+private final FDCurrentLimitsParams configuredLimits = new FDCurrentLimitsParams();
+private final FDCurrentLimitsParams holdLimits = new FDCurrentLimitsParams()
+    .withEnableDynamicStatorCurrentLimit(true)
+    .withStatorCurrentLimitEnable(true)
+    .withStatorCurrentLimit(40);
+
+public StatusCode runRoller(boolean holding) {
+  return roller.setControl(rollerRequest
+      .withOutput(holding ? 3 : 10)
+      .withFDCurrentLimits(holding ? holdLimits : configuredLimits));
+}
+```
+
+Here `roller` is a configured `TalonFX`. The output is in volts and the limit is in stator amps. `configuredLimits` leaves both dynamic flags off, so the motor goes back to its configs. Check the returned status with `isOK()`.
+
+**What the override does.** Assume a 12 V supply and a stalled Kraken X60 (FOC). In the [motor model](/docs/guides/ctre/motor-constants#162-derived-electromechanical-constants), 3 V would drive about 121 A of stator current without limiting. At the 40 A stator cap, the controller needs only about 1 V. The motor and controller still dissipate about 40 W. Keep holds short and monitor temperature. Choose a holding limit for your mechanism.
+
+**Choose the limit that matches the problem.** The [`FDCurrentLimitsParams`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/controls/params/FDCurrentLimitsParams.html) flags work separately.
+
+| To limit | Turn on | Values you can replace |
+|:---|:---|:---|
+| Motor torque, using **stator** current | `EnableDynamicStatorCurrentLimit` | `StatorCurrentLimit` (A) |
+| Battery draw, using **supply** current | `EnableDynamicSupplyCurrentLimit` | `SupplyCurrentLimit` (A), `SupplyCurrentLowerLimit` (A), `SupplyCurrentLowerTime` (s) |
+
+In the example, 40 W from a 12 V supply is only about 3.3 A of supply current. A 20 A supply limit alone wouldn't enforce the 40 A stator cap.
+
+- **Treat the override as a replacement.** Don't rely on the configured value as a second ceiling. Check each requested limit against the mechanism, motor, wiring, and breaker.
+- **Zero keeps the configured value.** It doesn't mean zero amps or zero seconds.
+- **Check both supply limits.** With a lower limit and timer configured, the motor drops from `SupplyCurrentLimit` to `SupplyCurrentLowerLimit` after limiting for `SupplyCurrentLowerTime`. Changing only the first limit leaves the configured lower limit and time in place.
+- **Leave `StatorCurrentLimitEnable` and `SupplyCurrentLimitEnable` true.** That is the default. Once you turn on the matching dynamic flag, setting one to false turns that limit off.
+- **Send the limits with every request that needs them.** They apply only while the motor runs that request.
+- **Set the torque-current peaks separately.** `PeakForwardTorqueCurrent` and `PeakReverseTorqueCurrent` are configs. These request fields don't change them.
+
+**Check that the override works.** [`getDynamicCurrentLimitsActive()`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/hardware/core/CoreTalonFX.html#getDynamicCurrentLimitsActive()) returns a status signal. Check that `getStatus().isOK()` is true, then read `getValue()`. A true value means the request is replacing configured limits. It doesn't mean the motor has reached them. Plot `StatorCurrent` and `SupplyCurrent` for that.

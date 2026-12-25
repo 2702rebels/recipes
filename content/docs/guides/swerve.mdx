@@ -31,6 +31,8 @@ Tune one module, then test the same `steerGains` on all four. If one responds di
 
 **Why the carpet matters here.** On the floor, the tread scrubs against the carpet whenever the module turns. That adds a lot of friction. A module in the air turns almost freely, so gains tuned there leave the module slow, or short of its target, on the floor.
 
+**Using profiled steering in the 2027 beta?** [`SteerMotionMagicExpo_kV` and `SteerMotionMagicExpo_kA`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/swerve/SwerveModuleConstants.html) set the [Expo profile](/docs/guides/ctre/motion-magic-expo) only for `SteerRequestType.MotionMagicExpo`. They use volts per module rotation/s and volts per module rotation/s². Leave either at zero for a default based on the gear ratio. These are module settings. Changing them won't affect the plain position steps below.
+
 ### 5.2.1 Tuning Procedure
 
 <Procedure mechanism="Swerve steer" mode="voltage">
@@ -78,6 +80,10 @@ For torque-current drive, start with **kS and kP** in `driveGains`.
 ## 5.4 Slip Current
 
 The slip current is the **stator** current at which the wheels start to slip on the carpet. `kSlipCurrent` in `TunerConstants` sets it, and the swerve API uses it as the drive motors' `StatorCurrentLimit` and, in torque-current mode, as `PeakForwardTorqueCurrent` / `PeakReverseTorqueCurrent`. A value that is too high lets the wheels spin out when the robot pushes or accelerates hard. A value that is too low gives away pushing force.
+
+**Check for temporary limits before testing.** In the 2027 beta, [`drivetrain.setDriveDynamicCurrentLimits(params)`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/swerve/SwerveDrivetrain.html#setDriveDynamicCurrentLimits(com.ctre.phoenix6.controls.params.FDCurrentLimitsParams)) applies the same [dynamic limits](/docs/guides/ctre/foundation#151-dynamic-current-limits) to all drive motors. This requires Phoenix Pro and CAN FD. Classic CAN ignores the overrides.
+
+For example, lower each drive motor's supply limit while the shooter spins up. Pass a fresh `FDCurrentLimitsParams` with both overrides off when spin-up ends. Before measuring slip, check that each motor's `getDynamicCurrentLimitsActive()` signal is valid and false. A temporary stator current cap can stop the ramp before the wheels break loose.
 
 <Procedure
   title="Measuring the slip current"

@@ -1,6 +1,6 @@
 ---
 title: Motion Magic Expo
-description: How the exponential profile is built from the motor model, and how to tune it.
+description: Tune Motion Magic Expo and change speed, acceleration, or jerk during a move with dynamic requests.
 ---
 
 ## 1.4.1 Motion Magic Expo in Detail
@@ -17,6 +17,7 @@ Use **Motion Magic Expo** when a mechanism can accelerate hard from rest but nee
 - **Increase Expo_kV to lower top speed. Increase Expo_kA to soften the start.** The defaults are 0.12 V/rps and 0.1 V/(rps/s). Set both for your mechanism.
 - **Use volts for both settings**, even with torque-current or duty-cycle requests. The slot gains have their own units.
 - **Cap speed** with `MotionMagicCruiseVelocity` if needed. Zero means no extra cap. Expo ignores `MotionMagicAcceleration` and `MotionMagicJerk`.
+- **Need a gentler move for some tasks?** You can [change the profile during motion](#144-changing-a-profile-during-motion) without rewriting these configs.
 
 **Try the 50:1 turret.** Compare the trapezoid with Expo, then lower the supply voltage. The explorer models acceleration from rest. It ignores gravity, friction, rotor inertia, and stator and supply current limits. Any of these can make a real mechanism fall behind.
 
@@ -139,7 +140,114 @@ Tune the slot gains on slow moves first. [CTRE recommends starting with higher E
 
 ## 1.4.3 Common Mistakes with Motion Magic Expo
 
-- **Copying a torque-current kV into Expo.** A tiny Expo_kV (the API minimum is 0.001 V/rps) makes the calculated top speed unrealistically high. Use a voltage-based estimate.
+- **Copying a torque-current kV into Expo.** A tiny `MotionMagicExpo_kV` (the config minimum is 0.001 V/rps) makes the calculated top speed unrealistically high. Use a voltage-based estimate.
 - **Leaving the defaults.** A 50:1 gearbox changes the velocity gain by a factor of 50. Verify the units before the first move.
 - **Setting `MotionMagicAcceleration` or `MotionMagicJerk`.** Expo ignores both. Raise Expo_kA to reduce starting acceleration. Use regular Motion Magic with `MotionMagicJerk` if you need a jerk limit.
 - **Blaming the profile for every error.** Check the slot gains on slow moves. Then compare requested and measured speed during battery sag. At 10 V the model's uncapped top speed is $10/\text{Expo\_kV}$. A lower reference and a motor that can't follow its reference look different on the log.
+
+## 1.4.4 Changing a Profile During Motion
+
+A turret may need fast sweeps most of the time and gentle ones when a loose game piece could slip. **Dynamic requests** carry the profile limits with each command, so you can switch between the two during a move.
+
+**If only the destination changes**, keep the regular position request and send a new target with `withPosition`. Switch to a dynamic position request when you also need to change the profile.
+
+| What changes | Voltage request | Set in the request |
+|:---|:---|:---|
+| Target position only | `MotionMagicVoltage` or `MotionMagicExpoVoltage` | `Position`. The limits stay in `MotionMagicConfigs`. |
+| Trapezoid or S-curve limits | [`DynamicMotionMagicVoltage`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/controls/DynamicMotionMagicVoltage.html) | `Position`, `Velocity`, `Acceleration`, and optional `Jerk` |
+| Expo limits | [`DynamicMotionMagicExpoVoltage`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/controls/DynamicMotionMagicExpoVoltage.html) | `Position`, `kV`, `kA`, and optional `Velocity` |
+| Flywheel speed or how fast it ramps | [`MotionMagicVelocityVoltage`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/controls/MotionMagicVelocityVoltage.html) | `Velocity` and optional `Acceleration`. Jerk stays in `MotionMagicConfigs`. |
+
+For torque-current output, replace `Voltage` with `TorqueCurrentFOC` in the request name. In the dynamic position requests, `Velocity` is the cruise speed. In Motion Magic Velocity, it is the target speed.
+
+**Check the hardware first.** CTRE requires Phoenix Pro and a **CANivore** (CTRE's USB-to-CAN FD adapter) for [Dynamic Motion Magic](https://v6.docs.ctr-electronics.com/en/latest/docs/api-reference/device-specific/talonfx/motion-magic.html#dynamic-motion-magic) and [Dynamic Motion Magic Expo](https://v6.docs.ctr-electronics.com/en/latest/docs/api-reference/device-specific/talonfx/motion-magic.html#dynamic-motion-magic-expo). An unlicensed motor disables output and reports the `UnlicensedFeatureInUse` fault. CTRE lists neither requirement for the `Acceleration` override in `MotionMagicVelocityVoltage`.
+
+**Without a CANivore**, use regular Motion Magic or Expo. For occasional changes, [apply the new `MotionMagicConfigs`](https://v6.docs.ctr-electronics.com/en/latest/docs/api-reference/api-usage/configuration.html#applying-configs) once when you switch profiles. Keep the other settings in that group intact and check the returned status. Avoid calling `apply()` every loop because it waits for the device.
+
+Dynamic position requests were already available in 2026. The 2027 beta adds [dynamic current limits](/docs/guides/ctre/foundation#151-dynamic-current-limits). The examples below compile against Phoenix 6 Java 27.0.0-beta-1. We haven't tested them on a robot.
+
+### Units and zero values
+
+These units assume `SensorToMechanismRatio` is set, so one rotation is one turn of the mechanism.
+
+| Request field | Units | What zero does |
+|:---|:---|:---|
+| Dynamic Motion Magic `Velocity` | mechanism rotations/s | No fallback is documented. Always set it above zero. |
+| Dynamic Motion Magic `Acceleration` | mechanism rotations/s² | No fallback is documented. Always set it above zero. |
+| Dynamic Motion Magic `Jerk` | mechanism rotations/s³ | Applies no jerk limit, which gives a trapezoid. |
+| Dynamic Expo `kV` | V/(mechanism rotation/s) | No fallback is documented. Always set it above zero. |
+| Dynamic Expo `kA` | V/(mechanism rotation/s²) | No fallback is documented. Always set it above zero. |
+| Dynamic Expo `Velocity` | mechanism rotations/s | Removes the cruise cap. Expo kV still limits top speed. |
+| Motion Magic Velocity `Acceleration` | mechanism rotations/s² | Uses `MotionMagicAcceleration` from the configs. |
+
+### Example with two sweep speeds
+
+These are two alternatives for the [50:1 Kraken X60 (FOC) turret](#141-motion-magic-expo-in-detail) above. Choose one. All rotations in the table are turret rotations.
+
+| Setting | Normal | Gentle |
+|:---|---:|---:|
+| Cruise speed, both examples | 1.0 rotation/s | 0.4 rotations/s |
+| Dynamic Motion Magic maximum acceleration | 40 rotations/s² | 10 rotations/s² |
+| Dynamic Motion Magic jerk limit | None | 400 rotations/s³ |
+| Dynamic Expo kA | 0.30 V/(rotation/s²) | 1.2 V/(rotation/s²) |
+| Dynamic Expo acceleration from rest at 12 V | 40 rotations/s² | 10 rotations/s² |
+
+At 40 turret rotations/s², the ideal turret needs about 65 A of stator current. A 120 A stator limit allows about 74 turret rotations/s², so there is margin for friction and feedback.
+
+Before running either one, configure `turret` with its sensor ratio, zero, travel limits, and stator and supply current limits. Tune the slot gains for the chosen output. Here Slot 0 holds voltage gains and Slot 1 holds torque-current gains in stator amps. Don't share a slot between them.
+
+**Trapezoid or S-curve.** The normal profile goes straight to its maximum acceleration. The gentle S-curve takes at least $10/400 = 0.025$ s to reach its maximum. With the [motor model above](#141-motion-magic-expo-in-detail), the voltage needed just before normal cruise is
+
+$$
+V = k_V v + k_A a \approx 6.21 \times 1.0 + 0.0402 \times 40 \approx 7.8\,\text{V}
+$$
+
+```java
+import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.controls.DynamicMotionMagicVoltage;
+
+private final DynamicMotionMagicVoltage sweep =
+    new DynamicMotionMagicVoltage(0, 1.0, 40).withSlot(0);
+
+public StatusCode aimTurret(double targetTurretRotations, boolean gentle) {
+  return turret.setControl(sweep
+      .withPosition(targetTurretRotations)
+      .withVelocity(gentle ? 0.4 : 1.0)
+      .withAcceleration(gentle ? 10 : 40)
+      .withJerk(gentle ? 400 : 0));
+}
+```
+
+**Expo.** This alternative uses [torque-current output](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/controls/DynamicMotionMagicExpoTorqueCurrentFOC.html). The constructor takes position, profile kV, and profile kA in that order. Here kV stays at 7.0 V/(turret rotation/s), about 13% above the 6.21 estimate. Use `withKV` if it needs to change too. Increasing kA from 0.30 to 1.2 cuts the starting acceleration to a quarter at the same supply voltage.
+
+```java
+import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.controls.DynamicMotionMagicExpoTorqueCurrentFOC;
+
+private final DynamicMotionMagicExpoTorqueCurrentFOC expoSweep =
+    new DynamicMotionMagicExpoTorqueCurrentFOC(0, 7.0, 0.30).withSlot(1);
+
+public StatusCode aimTurret(double targetTurretRotations, boolean gentle) {
+  return turret.setControl(expoSweep
+      .withPosition(targetTurretRotations)
+      .withKA(gentle ? 1.2 : 0.30)
+      .withVelocity(gentle ? 0.4 : 1.0));
+}
+```
+
+- **Check the returned status.** If `isOK()` is false, report the error. An OK status doesn't mean the turret reached the target.
+- **Set the changing fields for both cases.** A reused request keeps its old values. Setting them each time restores the normal profile when `gentle` becomes false.
+- **Send the request again.** Call `setControl()` after changing the fields. Dynamic requests leave the stored profile settings alone.
+- **Leave the slot gains alone.** They describe the mechanism, which hasn't changed. This turret needs a slot kA of about 1.62 A/(turret rotation/s²) in torque-current mode. The request's `withKA` changes the Expo kA, which is always in volts.
+- **Leave room to stop.** For a trapezoid with constant deceleration, the ideal stopping distance is $v^2/(2a)$ turret rotations. From 1 turret rotation/s, that is 4.5° at 40 turret rotations/s² and 18° at 10 turret rotations/s². A jerk limit adds distance. Measure braking separately for Expo. Switch early, especially near a hard stop.
+
+For a flywheel, see [changing the spin-up rate](/docs/guides/ctre/voltage#211-control-output-equation). Motion Magic Velocity has its own acceleration override.
+
+### Check the change in a log
+
+First check that the profile changed. Then check that the turret followed it.
+
+1. **Log both cases.** Record `gentle`, `ClosedLoopReference`, `ClosedLoopReferenceSlope`, `Position`, and `Velocity`. For these position requests, `ClosedLoopReference` is the requested position in turret rotations. `ClosedLoopReferenceSlope` is the requested velocity in turret rotations/s, and it is negative in reverse. Start with a slow move that has room to stop.
+2. **Check the reference.** Make a gentle move from rest. The magnitude of `ClosedLoopReferenceSlope` should stay at or below 0.4 turret rotations/s and rise more slowly than in a normal move. If the reference doesn't change, check the request values, license, and CANivore connection.
+3. **Check tracking.** Compare `Velocity` with `ClosedLoopReferenceSlope`. If the reference changes but the turret lags, check `MotorVoltage`, `TorqueCurrent` (stator), and `SupplyCurrent` for a limit. Then return to the [tuning steps](#142-tuning-motion-magic-expo-parameters).
+4. **Switch during a move.** Try both directions, then switch back. Check that the normal limits return and the turret stops without overshoot.

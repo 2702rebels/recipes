@@ -101,6 +101,10 @@ WPILib names the five SystemCore buses [`CANPort.CAN_S0` through `CANPort.CAN_S4
 
 **Check the bus mode before assuming a sample rate.** SystemCore buses start in classic CAN mode at boot. Read the mode with [`RobotController.getCANBusMode(port)`](https://github.com/wpilibsuite/allwpilib/blob/v2027.1-1.0-beta/wpilibj/src/main/java/org/wpilib/system/RobotController.java). If the devices and library support CAN FD, configure it at startup before opening devices on that bus. WPILib rejects a mode change after a device or vendor library takes ownership. Measure the actual [odometry update rate](/docs/localization/basics#15-getting-better-odometry).
 
+**Phoenix 6 on SystemCore (2027 beta).** S2 is the only built-in port with [experimental CTRE CAN FD support](https://v6.docs.ctr-electronics.com/en/latest/docs/yearly-changes/yearly-changelog.html#experimental-systemcore-ctre-fd-support). Install the [`ctre-canfd` package](https://github.com/wpilibsuite/SystemcoreTesting/blob/main/CTR-Phoenix.md#downloads), then call [`CANBus.setSystemcoreCANSpeed`](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/CANBus.html) with `CANPort.CAN_S2` and `CANBus.CANSpeed.CANFD_CTRE` before constructing any devices. Check the returned status and the bus speed in Tuner X Self Test.
+
+With Phoenix Pro, S2 in CTRE CAN FD mode supports [dynamic current limits](/docs/guides/ctre/foundation#151-dynamic-current-limits). CTRE recommends keeping a CANivore ready as a backup. Both [dynamic position profiles](/docs/guides/ctre/motion-magic-expo#144-changing-a-profile-during-motion) still list a CANivore as required.
+
 ## 2.8 The software pieces
 
 | Piece | What it does | Where to read more |

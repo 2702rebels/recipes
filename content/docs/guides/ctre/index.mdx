@@ -6,13 +6,19 @@ description: Tune Kraken X60 and X44 motors in Phoenix 6 for flywheels, turrets,
 Team 2702 uses [Phoenix 6](https://v6.docs.ctr-electronics.com/en/stable/) with Pro-licensed devices. We usually tune in **torque-current** mode, where we ask for motor torque in stator amps. **Voltage** mode works with or without Pro.
 
 <Callout type="warn" title="Using SystemCore in 2027?">
-  The Phoenix examples use the [2026 Java API](https://api.ctr-electronics.com/phoenix6/stable/java/).
-  As of December 20, 2026, [WPILib's compatibility table](https://github.com/wpilibsuite/SystemcoreTesting/blob/c29cd925773cd29f47d3db2bd1248486c1e066d4/README.md#third-party-library-compatibility-by-wpilib-version)
-  lists no compatible Phoenix 6 release for WPILib 2027.1-1.x. Check the [current table](https://github.com/wpilibsuite/SystemcoreTesting#third-party-library-compatibility-by-wpilib-version)
-  before using the code. Recheck configuration defaults, request names, and units in the version you install.
+  As of December 23, 2026, [CTRE's changelog](https://api.ctr-electronics.com/changelog.html#20261223) lists
+  **Phoenix 6 Java 27.0.0-beta-1** as compatible with the WPILib 2027.1-1 beta on SystemCore. Update your devices to
+  27.0.x firmware. This release doesn't support the roboRIO. See the [SystemCore setup and version list](https://github.com/wpilibsuite/SystemcoreTesting/blob/main/CTR-Phoenix.md).
+
+  Most examples use the [2026 Java API](https://api.ctr-electronics.com/phoenix6/stable/java/). The dynamic profile and
+  current limit examples compile against the 2027 beta. We haven't tested them on a robot.
+  Read CTRE's [breaking changes](https://v6.docs.ctr-electronics.com/en/latest/docs/yearly-changes/yearly-changelog.html#breaking-changes)
+  before porting code. Recheck configuration defaults, request names, and units in the version you install.
 </Callout>
 
 New to tuning? Start with [Foundations](/docs/guides/ctre/foundation). At the robot, jump to [Tuning Procedures](/docs/guides/ctre/procedures) and choose your mechanism.
+
+Need gentler motion for some tasks? [Change the profile during motion](/docs/guides/ctre/motion-magic-expo#144-changing-a-profile-during-motion). The 2027 beta also adds [dynamic current limits](/docs/guides/ctre/foundation#151-dynamic-current-limits).
 
 ## How this guide is organized
 
@@ -30,7 +36,7 @@ New to tuning? Start with [Foundations](/docs/guides/ctre/foundation). At the ro
   <Card
     title="Motion Magic Expo"
     href="/docs/guides/ctre/motion-magic-expo"
-    description="How the exponential profile comes from the motor model, with an interactive explorer."
+    description="Explore the motor model and change Motion Magic, Expo, or flywheel profiles during a move."
   />
   <Card
     title="Motor Constants"

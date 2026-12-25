@@ -62,7 +62,7 @@ These rules apply to all prose: pages, callouts, component labels and captions, 
 ## Technical content
 
 - **Kraken X60 and X44 only.** Don't mention or add data for Falcon 500 or other motors.
-- **Verify Phoenix 6 API claims** (config names, defaults, behavior) against the current CTRE documentation or API reference before writing them. If something cannot be verified, leave it out or mark it clearly.
+- **Verify Phoenix 6 API claims** (config names, defaults, behavior) against CTRE's documentation for the version in use. The 2027 examples target Phoenix 6 Java `27.0.0-beta-1`. At kickoff, recheck the release links, firmware compatibility, and which requests require a CANivore versus CAN FD. If something cannot be verified, leave it out or mark it clearly.
 - **Keep numbers consistent.** Worked examples must use constants from `lib/motors.ts` / the Motor Constants page, and must be recomputed when those change. Say which commutation (FOC or trapezoidal) a number assumes.
 - **Don't overstate torque-current mode.** It is still limited by supply voltage and back-EMF. Current limits apply in both output families.
 - **Vision and Object Detection pages stay implementation-neutral.** Explain concepts and math, and don't document specific off-the-shelf vision products. The team's own pipeline is covered separately. WPILib and OpenCV APIs are fine to name.
