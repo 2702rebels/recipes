@@ -67,7 +67,7 @@ function ticks(min: number, max: number, count = 5): number[] {
 
 function format(v: number): string {
   if (v === 0) return "0";
-  if (Math.abs(v) >= 10000 || Math.abs(v) < 0.001) return v.toExponential(0);
+  if (Math.abs(v) >= 100000 || Math.abs(v) < 0.001) return v.toExponential();
   return String(Number(v.toPrecision(3)));
 }
 

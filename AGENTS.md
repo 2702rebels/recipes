@@ -18,7 +18,7 @@ Package manager is **pnpm**. Node 24 or newer.
 | Format code            | `pnpm format`       |
 | Check formatting       | `pnpm format:check` |
 
-There are no tests. `pnpm lint` and a successful `pnpm build` are the gates. Run both before calling work done.
+Run `pnpm lint` and `pnpm build` before calling work done. Lint also compares the Shooter Design examples with the model.
 
 The site is served from the domain root, so `pnpm build` locally matches production. The deploy workflow still passes the Pages base path through `PAGES_BASE_PATH`, which is empty with the custom domain. If the site ever moves back to a `github.io/<repo>` address, that variable makes the build work under `/<repo>/` without code changes. To test that locally, build with `PAGES_BASE_PATH=/recipes` (in Git Bash, also set `MSYS_NO_PATHCONV=1`, or the path gets rewritten into a Windows path).
 
@@ -42,6 +42,8 @@ lib/localization-sim.ts  Odometry integration, 1-D Kalman filter, WPILib estimat
 lib/superstructure.ts    Side-view elevator-and-arm model and move sequencing for the Superstructure page.
 lib/elevator.ts          Cable travel, tension, and holding torque for the elevator rigging comparison.
 lib/intake.ts            Roller paths and peak reach for slapdown, slide, and four-bar intakes.
+lib/shooter.ts           Ball flight, wheel contact, and spin for the Shooter Design experiments.
+lib/shooter-drive.ts     Flywheel energy, gearing, and speed recovery between shots.
 lib/swerve.ts            Swerve kinematics, desaturation, and the drive gearing and traction model for the Swerve Drive pages.
 lib/swerve-module.ts     Drive rotor motion and steering coupling for the interactive swerve module.
 lib/homing.ts            Two-encoder turret solve (Chinese Remainder Theorem) and hall effect plus rotor angle homing for the Homing and Zeroing pages.

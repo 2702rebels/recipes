@@ -1,4 +1,4 @@
 {
   "title": "Robot Mechanisms",
-  "pages": ["subsystems", "intakes", "scoring", "positioning", "superstructure", "control-types"]
+  "pages": ["subsystems", "intakes", "scoring", "positioning", "superstructure", "control-types", "shooter-design"]
 }

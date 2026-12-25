@@ -12,7 +12,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "serve out",
-    "lint": "eslint && next typegen && tsc --noEmit",
+    "lint": "eslint && next typegen && tsc --noEmit && jiti scripts/check-shooter.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -38,6 +38,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.3.5",
+    "jiti": "2.7.0",
     "postcss": "^8.5.28",
     "prettier": "^3.6.2",
     "prettier-plugin-tailwindcss": "^0.8.1",

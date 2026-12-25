@@ -5,11 +5,11 @@ description: Follow a game piece from pickup to scoring. Learn how to choose mec
 
 Follow one game piece through a robot. An **intake** collects it, an **indexer** feeds it, and a **shooter** launches it. A robot that places pieces might use the same **end effector** to pick up and release a piece, with an **elevator** and a **pivot** to line it up.
 
-Start with the job each mechanism does. Then look at what its motor has to control. A shooter wheel and an intake roller look different, but both spin at a target speed. The last page groups mechanisms into five types and points you to the tuning procedure for each.
+Start with the job each mechanism does. Then look at what its motor has to control. A shooter wheel and an intake roller look different, but both spin at a target speed. Page 6 groups mechanisms into five types and points you to the tuning procedure for each. Page 7 puts that knowledge to work designing a shooter.
 
 <Callout title="What you need">
-  No math beyond algebra. The last page has one equation, and it is explained term by term. One page has an
-  interactive widget.
+  Algebra is enough for the first six pages. The shooter experiments work without doing any math. The
+  derivations at the end use trigonometry.
 </Callout>
 
 ## Where to start
@@ -47,6 +47,11 @@ Read the pages in order. Each one builds on the one before.
     href="/docs/mechanisms/control-types"
     description="Why nearly every mechanism tunes like a flywheel, turret, arm, elevator, or linear deployment."
   />
+  <Card
+    title="7. Shooter Design"
+    href="/docs/mechanisms/shooter-design"
+    description="Aim a shot, compare a hood with two powered wheels, size the drive, and see what happens when you feed too soon."
+  />
 </Cards>
 
 ## Key ideas at a glance
@@ -62,3 +67,4 @@ Read the pages in order. Each one builds on the one before.
 | Elevator or arm | An elevator moves straight up. An arm swings in an arc, so its reach and its gravity load change with angle. | [Pivots, Elevators, and Arms](/docs/mechanisms/positioning#43-elevator-or-arm) |
 | Superstructure | The mechanisms above the drivetrain that share space and must move in a safe order. | [The Superstructure](/docs/mechanisms/superstructure#51-what-a-superstructure-is) |
 | Five types | To the motor controller, nearly every mechanism is a flywheel, turret, arm, elevator, or linear deployment. | [Five Mechanisms to Tune](/docs/mechanisms/control-types#61-the-five-types) |
+| Shooter recovery | A smaller drop in wheel speed can take just as long to recover. | [Shooter Design](/docs/mechanisms/shooter-design#74-recovery-and-throughput) |

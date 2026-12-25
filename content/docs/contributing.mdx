@@ -17,7 +17,7 @@ pnpm dev        # http://localhost:3000, reloads as you edit
 Before submitting, check both the code and the static export.
 
 ```bash
-pnpm lint       # ESLint, route types, and TypeScript
+pnpm lint       # ESLint, route types, TypeScript, and the Shooter Design examples
 pnpm build      # static site in out/
 ```
 
@@ -131,6 +131,10 @@ Check the drawing at both limits and during motion. A gear that moves one tooth 
 | `SwerveGearing` | [Speed, Acceleration, and Traction](/docs/swerve-drive/performance#54-choosing-a-gear-ratio) | How drive ratio, wheel size, mass, tread grip, and the stator current limit set top speed, acceleration, and slip current |
 | `IntakeDeployment` | [Intakes and Indexers](/docs/mechanisms/intakes#231-try-it-intake-deployment) | How the linkage changes the roller path, head angle, and space needed during deployment |
 | `SuperstructureMoves` | [The Superstructure](/docs/mechanisms/superstructure#54-try-it-sequencing-a-move) | When to delay an arm swing for clearance and how that changes the time to score |
+| `ShooterFlight` | [Shooter Design](/docs/mechanisms/shooter-design#71-ballistics) | Compare the required shot with the path at a chosen wheel speed |
+| `ShooterGeometry` | [Shooter Design](/docs/mechanisms/shooter-design#72-shooter-geometry) | How a fixed hood and two powered wheels set exit speed and spin |
+| `ShooterSizing` | [Shooter Design](/docs/mechanisms/shooter-design#73-flywheel-sizing) | Where the flywheel energy goes and whether the drive can reach the required RPM |
+| `ShooterRecovery` | [Shooter Design](/docs/mechanisms/shooter-design#74-recovery-and-throughput) | How feed timing changes wheel speed and the speed of the next ball |
 | `DetectionPlayground` | [Pipeline Playground](/docs/object-detection/playground) | How lighting, thresholds, and model settings affect detection and range estimates |
 | `HallHoming` | [Limit Switches and Hall Effect Sensors](/docs/homing/sensors#441-try-it) | When a Hall sensor window and rotor angle identify a unique turret position |
 | `CrtTurret` | [Two Encoders and the CRT](/docs/homing/crt#53-solving-by-search) | How the pinion tooth counts determine whether two readings identify a single turret angle at startup |

@@ -1,0 +1,158 @@
+---
+title: Shooter Design
+description: Work backward from a 5 m shot to wheel speed and gearing. Compare a hood with two powered wheels, then find out how soon you can feed again.
+---
+
+**Can you make the same shot twice in a row?** The first ball needs the right speed and angle. The next one needs the wheels to recover in time.
+
+Start with a target 5 m away and 2.5 m above the floor. Launch a 150 mm, 220 g ball from 1 m up. Each experiment starts with this shot. **Reset** restores just that experiment. The [math behind the experiments](#the-math-behind-the-experiments) follows the last one.
+
+## 7.1 Ballistics
+
+If the goal opens upward, aim to cross the opening **on the way down**. At 50° the ball needs to leave at **8.16 m/s**. It reaches the target in **0.953 s**, traveling 30.6° below horizontal.
+
+<ShooterFlight />
+
+1. **Try a slower wheel.** Set **Wheel speed** to 3,000 RPM and press **Launch ball**. The ball leaves at 7.16 m/s. By the time it travels 5 m, its center is only 1.18 m above the floor.
+2. **Try a flatter shot.** Reset and lower the angle to 25°. The ball can reach the target point while still rising. It would approach an open-top goal from underneath.
+3. **Find the limit.** Lower the angle to 15°. Even a straight line at that angle passes below the target. More wheel speed can't fix the aim.
+
+The robot stands still here. The model tracks the ball's center and ignores drag and lift from spin. A hit means the ball covers the target point as it crosses that distance. Check that the whole ball clears the rim. Use [practice shots](/docs/mechanisms/scoring#33-aiming) to build the final table of distances, angles, and speeds.
+
+## 7.2 Shooter geometry
+
+Watch the **top and bottom of the ball** at release. If neither contact slips, the ball's center moves at the average of those two surface speeds. The difference makes it spin.
+
+<ShooterGeometry />
+
+1. **Follow the mark on the ball.** Move **Time from release** through zero. The hood holds the top surface still at release. The bottom moves forward at 16.3 m/s, twice the exit speed. The ball leaves with backspin.
+2. **Choose Two wheels.** With matched wheels, both contacts move at the ball's exit speed, about 8.2 m/s. The ball leaves with no spin. Try **+10% split**. The top wheel starts 10% above the mean RPM and the bottom wheel 10% below. The ball gains topspin while its exit speed stays the same.
+3. **Choose 100 / 150 mm.** Both wheels start at 1,800 RPM. The larger bottom wheel moves more tread past the ball each turn. The ball leaves at **9.59 m/s** with **179 RPM of backspin**. Swap the diameters to reverse the spin.
+
+All three cases start with a stationary ball. The model ignores compression and motor torque during the brief contact. On the robot, keep the [handoff and compression](/docs/mechanisms/scoring#32-shooters) consistent.
+
+## 7.3 Flywheel sizing
+
+Choose a wheel and a drive that can reach the required **starting RPM** with torque to spare. The wheel slows down while it pushes the ball. A 100 mm wheel under a hood needs to start at **3,416 RPM** to finish at **3,116 RPM**. Two equal powered wheels need **1,772 RPM each** for the same shot.
+
+<ShooterSizing />
+
+1. **Follow the energy.** Scrub through the shot with **Contact push delivered**. The hooded wheel starts with about 128 joules (J) and keeps 106.5 J. The ball takes 7.3 J in forward motion and 2.9 J in spin. The remaining 11.2 J can go into heat and deformation.
+2. **Try a larger reduction.** A ratio of 1.25 means the rotor turns 1.25 times per wheel turn. With a Kraken X60 in FOC at 11 V, the wheel can reach about 4,253 RPM with no load. At 1.6 the ceiling falls to 3,323 RPM. Even a second motor can't bring that drive to 3,416 RPM.
+3. **Try more inertia.** Reset and double the inertia per shaft from 20 to 40 kg·cm². Inertia measures how hard it is to change the wheel's speed. The wheel now needs only 3,266 RPM to make the same shot. It loses half as many RPM. Will it recover twice as fast?
+
+## 7.4 Recovery and throughput
+
+**How fast can you feed without changing the shot?** Press **Fire one** to see the wheel slow down and recover. Then try a stream. Watch the wheel speed just before each ball enters.
+
+<ShooterRecovery />
+
+1. **Feed every 40 ms.** That's 25 balls per second. The wheel needs 48 ms to recover, so it falls a little farther behind each time. Ball 1 leaves at 8.16 m/s, ball 2 at 8.04 m/s, and ball 10 at 7.40 m/s.
+2. **Feed every 50 ms.** Reset, set **Time between balls** to 50 ms, and start the stream again. At 20 balls per second the wheel has 2 ms to spare. Every shot now leaves at 8.16 m/s.
+3. **Compare the three dips.** Reset. Doubling inertia cuts the drop from 300 to 150 RPM, but the same torque accelerates the wheel half as fast. Recovery still takes **48 ms**. Adding a second motor instead doubles the torque and cuts recovery to **24 ms**, assuming unchanged total inertia and voltage.
+
+Here each Kraken X60 in FOC can supply the full 60 A of stator current throughout recovery. The drive has a 1.25 reduction, 90% efficiency, and 11 V under load. At higher speeds, [back-EMF can limit torque](/docs/guides/ctre/torque-current#314-torque-vs-voltage-for-flywheels). The feed rates test the flywheel alone. A real feeder also needs room and time to move each ball.
+
+**Check the robot.** Log wheel speed and the time each ball enters. Compare the first shot with later shots in a stream. Find the range of wheel speeds that scores reliably, then have the indexer wait until every powered wheel is in that range.
+
+## The math behind the experiments
+
+Both models start with the ball at rest. The fixed-hood calculation follows Appendix A of [Flywheel Shot Analysis: Correction and Extension](https://robot.mbhs.edu/r/2026wp_flywheel_pdf) by Rafi Pedersen of Team 449 (May 2026). In the paper's two-wheel model, gears keep the wheels at a fixed speed ratio. Here each wheel has its own drive, so the wheels can slow down by different amounts during a shot.
+
+### Find the launch speed
+
+Measure horizontal distance $D$ from the release point. In this side view, $x$ points toward the target and $y$ points up. The ball starts at height $h$ with speed $v$ at angle $\theta$ above horizontal. Gravity $g=9.81\,\text{m/s}^2$ reduces the upward speed.
+
+$$
+\begin{aligned}
+x(t)&=v_x t, &v_x&=v\cos\theta\\
+y(t)&=h+v_y t-\tfrac12gt^2, &v_y&=v\sin\theta
+\end{aligned}
+$$
+
+At the target height $H$ and distance $D$, gravity has pulled the ball $h+D\tan\theta-H$ below its initial aim line. That distance must be positive. Solve for the time $T$ to reach the target, then the speed.
+
+$$
+T=\sqrt{\frac{2(h+D\tan\theta-H)}{g}},
+\qquad v=\frac{D}{T\cos\theta}
+$$
+
+The default shot starts at 5.24 m/s forward and 6.25 m/s up. At the target, the vertical speed is $v_y-gT$. The arrival angle is $\arctan((v_y-gT)/v_x)$.
+
+### Convert contact speeds to RPM
+
+A wheel of radius $R$ meters turning at $N$ RPM starts with rim speed $u=2\pi R N/60$. Write $w=r\omega$ for the ball's surface speed from spin. Here $r$ is the ball radius and $\omega$ is its spin in radians per second. For a ball moving right, clockwise is positive. Backspin is negative.
+
+At release the top of the ball moves at $v+w$ and the bottom at $v-w$. Multiply each speed by $60/(2\pi R)$ using that wheel's radius to get its **post-shot RPM**. The ball's spin in RPM is $60w/(2\pi r)$.
+
+To find the starting RPM, account for how much the wheels slow down. Use the ball mass $m$ in kg, its moment of inertia $I$, and the rotating inertia $J$ per wheel shaft in $\text{kg}\,\text{m}^2$.
+
+$$
+q=\frac{mR^2}{J},\qquad k=\frac{I}{mr^2}
+$$
+
+A larger $q$ means the ball slows the wheel more. The example uses $J=20\,\text{kg}\,\text{cm}^2=0.002\,\text{kg}\,\text{m}^2$, so $q=0.275$. The factor $k$ describes where the ball carries its mass. It is 0.4 for the uniform solid ball here and $2/3$ for a thin spherical shell.
+
+**How much does each contact push?** Impulse is force added up over the contact time. The two forward impulses add to $mv$. Their difference produces spin, so the top impulse minus the bottom one is $I\omega/r=mkw$. That gives
+
+$$
+P_{\rm top}=\tfrac{m}{2}(v+kw),\qquad
+P_{\rm bottom}=\tfrac{m}{2}(v-kw).
+$$
+
+Each impulse $P$ slows its wheel's rim by $PR^2/J$. Add that speed back to the release speed to get the starting rim speed.
+
+**Fixed hood.** The top contact is stationary, so $w=-v$. The lower wheel finishes at $2v$ and starts at
+
+$$
+u=2v+\tfrac{q}{2}(1+k)v,\qquad
+N=\frac{60u}{2\pi R}.
+$$
+
+**Two powered wheels.** Calculate $q$ separately for each radius. Both shafts have the same inertia in this model.
+
+$$
+\begin{aligned}
+u_{\rm top}&=v+w+\tfrac{q_{\rm top}}{2}(v+kw)\\
+u_{\rm bottom}&=v-w+\tfrac{q_{\rm bottom}}{2}(v-kw)
+\end{aligned}
+$$
+
+For equal radii the mean starting rim speed is $(1+q/2)v$. For unequal radii, solve both equations at a mean of 1 RPM with the chosen split. Divide the desired speed by the resulting speed per RPM. This works because scaling both wheel speeds scales $v$ and $w$ by the same factor.
+
+### Account for energy and gearing
+
+Convert each shaft speed to radians per second, $\Omega=2\pi N/60$. Add up the energy of the powered shafts before and after contact. The drop pays for the ball's forward motion, its spin, and energy lost during contact.
+
+$$
+E_{\rm shaft}=\tfrac12 J\Omega^2,\qquad
+E_{\rm ball}=\tfrac12 mv^2+\tfrac12 I\omega^2
+$$
+
+Include every rotating part in $J$. Multiply each part's inertia by the square of its speed relative to the wheel. For example, a rotor turning $G$ times as fast contributes $G^2J_{\rm rotor}$. Recalculate the total when changing the gearing or adding a motor.
+
+At loaded voltage $V$, scale the motor's 12 V free speed $N_{12}$ and divide by $G$ for the wheel ceiling. For a required wheel speed $N_{\rm goal}$, choose a ratio below the no-load limit.
+
+$$
+N_{\rm ceiling}=\frac{N_{12}V}{12G},\qquad
+G_{\rm limit}=\frac{N_{12}V}{12N_{\rm goal}}
+$$
+
+### Step through recovery
+
+At wheel speed $\Omega$, the rotor spins at $G\Omega$. Subtract its back-EMF from the loaded voltage and divide by motor resistance $R_m$. Cap the available stator current per motor at the chosen limit $I_{\rm limit}$.
+
+$$
+I_{\rm stator}=\min\!\left(I_{\rm limit},\max\!\left(0,\frac{V-k_e G\Omega}{R_m}\right)\right)
+$$
+
+Use the [motor constants](/docs/guides/ctre/motor-constants) for back-EMF $k_e$ and torque per stator amp $k_t$. With $n$ motors per shaft and drive efficiency $\eta$, divide wheel torque by inertia to get angular acceleration $\alpha$. Each step lasts $\Delta t=0.001$ s. Stop accelerating at the setpoint.
+
+$$
+\alpha=\frac{nG\eta k_t I_{\rm stator}}{J},\qquad
+\Delta N=\frac{60}{2\pi}\alpha\Delta t
+$$
+
+If another ball arrives early, use the wheel speed at that instant as the next starting RPM.
+
+To explore the effect of battery voltage sag, try the community [ReCalc flywheel calculator](https://reca.lc/flywheel). As of December 2026, it lets you set battery resistance and separate stator and supply current limits.
