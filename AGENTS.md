@@ -39,6 +39,7 @@ lib/vision-sims.ts       Monte Carlo and sweep scenarios built on lib/vision.ts.
 lib/object-detection.ts  Ray-traced field scene, HSV color pipeline, simulated neural network detector, and box-to-floor geometry for the Object Detection pages.
 lib/localization-sim.ts  Odometry integration, 1-D Kalman filter, WPILib estimator, and factor-graph smoother for the Localization pages.
 lib/superstructure.ts    Side-view elevator-and-arm model and move sequencing for the Superstructure page.
+lib/elevator.ts          Cable travel, tension, and holding torque for the elevator rigging comparison.
 lib/swerve.ts            Swerve kinematics, desaturation, and the drive gearing and traction model for the Swerve Drive pages.
 lib/swerve-module.ts     Drive rotor motion and steering coupling for the interactive swerve module.
 lib/homing.ts            Two-encoder turret solve (Chinese Remainder Theorem) and hall effect plus rotor angle homing for the Homing and Zeroing pages.

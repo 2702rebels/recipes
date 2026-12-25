@@ -25,6 +25,7 @@ import { CalibrationError } from "@/components/interactive/calibration-error";
 import { CrtTurret } from "@/components/interactive/crt-turret";
 import { DetectionPlayground } from "@/components/interactive/detection-playground";
 import { DistortionGrid } from "@/components/interactive/distortion-grid";
+import { ElevatorRigging } from "@/components/interactive/elevator-rigging";
 import { EstimatorGain } from "@/components/interactive/estimator-gain";
 import { ExpoExplorer } from "@/components/interactive/expo-explorer";
 import { FactorGraphSmoother } from "@/components/interactive/factor-graph-smoother";
@@ -63,6 +64,7 @@ const widgets = {
   CrtTurret: resettable(CrtTurret),
   DetectionPlayground: resettable(DetectionPlayground),
   DistortionGrid: resettable(DistortionGrid),
+  ElevatorRigging: resettable(ElevatorRigging),
   EstimatorGain: resettable(EstimatorGain),
   ExpoExplorer: resettable(ExpoExplorer),
   FactorGraphSmoother: resettable(FactorGraphSmoother),

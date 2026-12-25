@@ -10,6 +10,8 @@ export interface PlotSeries {
   color: string;
   /** Draw as a dashed line. */
   dashed?: boolean;
+  /** Highlight the current point on this curve in data coordinates. */
+  cursor?: [number, number];
 }
 
 /** A shaded region on a {@link LinePlot}, e.g. to mark an unreachable region or a range of the x axis. */
@@ -206,6 +208,19 @@ export const LinePlot = ({
             strokeLinejoin="round"
           />
         ))}
+        {series.map(({ label, color, cursor }) =>
+          cursor ? (
+            <circle
+              key={label}
+              cx={sx(cursor[0])}
+              cy={sy(cursor[1])}
+              r={6}
+              fill={color}
+              stroke="var(--color-fd-card)"
+              strokeWidth={2}
+            />
+          ) : null
+        )}
       </svg>
       <figcaption className="flex flex-wrap gap-x-5 gap-y-1 px-2 text-xs text-fd-muted-foreground">
         {series.map((s) => (

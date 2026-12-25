@@ -294,8 +294,26 @@ $$
 
 **Measure the holding effort at several heights.** Use the [bracketing test](#245-tuning-procedure) near the bottom, middle, and top, with room to move both ways. If the estimates agree, one kG is enough.
 
-- **Cascade rigging.** The stages move together at fixed speed ratios. With a constant drum radius and load, the required gravity torque stays the same throughout travel.
-- **Continuous rigging.** Stages can move one after another, changing the load when the next stage engages. If the change matters, use a different slot for each section of travel or supply the gravity term through the request's `FeedForward` with slot kG set to zero.
+Whether the holding effort changes with height depends on [how you route the cables](https://www.firstinspires.org/hubfs/lms/frc-guided-experience/m2/l4-extenders-lift-reach-climb-pdf.pdf?hsLang=en#page=3). Both elevators below have a fixed frame, a **moving stage** that slides on the frame, and a **carriage** that slides on the stage. Each drum winds 20 cm of cable per turn.
+
+- **Cascade.** The drum lifts the stage. A second cable, striped orange and black, runs from the frame over a pulley on the stage to the carriage. When the stage rises 1 cm, the carriage rises 1 cm with it and another 1 cm along it.
+- **Continuous.** One cable runs over the fixed pulley, around the lower and upper pulleys on the stage, then down to the carriage. The cable pulls up on the lower pulley as hard as it pulls down on the upper one. Those forces cancel, so the stage stays at the bottom while the carriage rises. At 60 cm the carriage meets the stops on the stage and lifts it too.
+
+Watch the two pointers on each ruler. The colored tip tracks the carriage and the plain one tracks the stage. Each long mark is 20 cm.
+
+<ElevatorRigging />
+
+1. **Compare two drum turns.** With the default 2 kg payload, the cascade carriage rises 80 cm and the continuous carriage rises 40 cm. The faster lift needs more drum torque to hold still.
+2. **Press Raise.** At three turns, cascade holds at its 120 cm limit. Continuous is halfway up. Its holding torque jumps from **1.25 to 2.19 N·m** as it takes on the stage. The dots on the graph follow each carriage.
+3. **Match carriage rise.** Select **Carriage rise** and press **Lower**. The carriages stay level while the cascade drum turns half as fast. Change the payload to see how both torque curves shift.
+
+**Where the numbers come from.** Each lift has a 3 kg moving stage and a 2 kg carriage. With a 2 kg payload, the continuous drum initially supports 4 kg, then 7 kg. The cascade carriage rises twice as far as the drum winds in cable, so its load counts twice. The drum supports the equivalent of $3 + 2 \times 4 = 11$ kg throughout the lift.
+
+Multiply the equivalent mass by $9.81$ m/s² to get tension in the cable at the drum. Multiply that tension by the drum radius, $0.20/(2\pi)$ m, to get holding torque.
+
+The readouts show what the drum would need to hold the lift still at each height. At 60 cm they show the load just after the stage engages. The model assumes taut cables and a constant drum radius. It ignores friction, springs and acceleration. On a real continuous elevator, the weight and friction of each section can change which one moves first.
+
+**Apply this to kG.** The graph shows torque at the drum. Use the measured holding voltage for kG. If it changes enough to matter, use a different slot for each section of travel or supply the gravity term through the request's `FeedForward` with slot kG set to zero.
 
 **If a load change leaves a persistent error**, tune the other gains first. For loops that use kI, the 2027 beta adds [IntegrAdapt](https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/configs/Slot0Configs.html#IntegrAdaptScalar) with Phoenix Pro. It adjusts the integral term while leaving the motion profile alone. `IntegrAdaptScalar` sets the strength from 0 to 1. `IntegrAdaptRampTime` sets the ramp time from 0 to 1 s. Zero in either setting disables IntegrAdapt.
 
